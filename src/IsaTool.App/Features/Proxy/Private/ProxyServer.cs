@@ -9,16 +9,6 @@ using IsaTool.App.Features.Plugins;
 
 namespace IsaTool.App.Features.Proxy;
 
-/// <summary>Configures an intercepting proxy server.</summary>
-public sealed record ProxyOptions(
-    int Port = 8888,
-    bool IgnoreUpstreamCertErrors = false,
-    CaptureRules? Rules = null,
-    RewriteRuleSet? Rewrites = null,
-    PluginHost? Plugins = null,
-    IPAddress? BindAddress = null,
-    Uri? ForwardTo = null);
-
 /// <summary>
 /// HTTP/HTTPS intercepting proxy, loopback-only unless a bind address is given. In forward mode HTTPS is
 /// decrypted with leaf certificates from the local CA. When <see cref="ProxyOptions.ForwardTo"/> is set it acts as a
@@ -26,7 +16,7 @@ public sealed record ProxyOptions(
 /// and an https target means TLS is terminated here and re-established towards the real server.
 /// Bodies are buffered, so streaming responses and WebSocket upgrades are not supported.
 /// </summary>
-public sealed class ProxyServer(CertificateAuthority ca, FlowStore store, ProxyOptions options) : IDisposable
+internal sealed class ProxyServer(CertificateAuthority ca, FlowStore store, ProxyOptions options) : IProxyServer
 {
     private static readonly HashSet<string> HopByHop = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -2,14 +2,11 @@ using System.Net.Sockets;
 
 namespace IsaTool.App.Features.PortScan;
 
-/// <summary>Represents the result of a TCP port probe.</summary>
-public sealed record PortResult(int Port, bool Open, TimeSpan Elapsed);
-
 /// <summary>Parses port specifications and performs bounded concurrent TCP connect scans.</summary>
-public static class PortScanner
+internal sealed class PortScanner : IPortScanner
 {
     /// <summary>Parses comma- or space-separated ports and port ranges.</summary>
-    public static IReadOnlyList<int> ParsePorts(string spec)
+    public IReadOnlyList<int> ParsePorts(string spec)
     {
         var ports = new SortedSet<int>();
         foreach (var part in spec.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -41,7 +38,7 @@ public static class PortScanner
     }
 
     /// <summary>Scans ports concurrently and returns results ordered by port.</summary>
-    public static async Task<IReadOnlyList<PortResult>> ScanAsync(
+    public async Task<IReadOnlyList<PortResult>> ScanAsync(
         string host, IReadOnlyList<int> ports, TimeSpan timeout, int concurrency,
         IProgress<PortResult>? progress = null, CancellationToken ct = default)
     {
@@ -63,7 +60,7 @@ public static class PortScanner
     }
 
     /// <summary>Attempts a TCP connection to one port.</summary>
-    public static async Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
+    public async Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);

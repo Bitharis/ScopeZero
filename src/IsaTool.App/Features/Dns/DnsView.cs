@@ -7,7 +7,7 @@ namespace IsaTool.App.Features.Dns;
 /// <summary>Provides the interactive interface for DNS lookups.</summary>
 public sealed class DnsView : FeatureView
 {
-    public DnsView()
+    public DnsView(IDnsLookup lookup, Action<Action>? dispatch = null) : base(dispatch)
     {
         var name = AddField("Name / IP", "example.com");
         var type = AddField("Type", "A", 14);
@@ -16,12 +16,12 @@ public sealed class DnsView : FeatureView
         {
             if (!Enum.TryParse<QueryType>(type.Text.Trim(), true, out var qt))
             {
-                SetOutput($"Unknown type. Use: {string.Join(", ", DnsLookup.SupportedTypes)}");
+                SetOutput($"Unknown type. Use: {string.Join(", ", lookup.SupportedTypes)}");
                 return;
             }
 
             SetOutput("Querying...");
-            var result = await DnsLookup.QueryAsync(name.Text, qt, server.Text, ct);
+            var result = await lookup.QueryAsync(name.Text, qt, server.Text, ct);
             var sb = new StringBuilder($"Server: {result.Server}\n");
             if (result.Error is not null)
             {

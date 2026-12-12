@@ -7,10 +7,10 @@ namespace IsaTool.App.Features.ServiceDiscovery;
 /// <summary>Provides an interface for identifying services on TCP and UDP ports.</summary>
 public sealed class ServiceDiscoveryView : FeatureView
 {
-    public ServiceDiscoveryView()
+    public ServiceDiscoveryView(IServiceDiscovery discovery, IPortScanner ports, Action<Action>? dispatch = null) : base(dispatch)
     {
         var host = AddField("IP address", "127.0.0.1");
-        var ports = AddField("Ports", "21-25,53,80,110,143,443,4222,6379");
+        var portField = AddField("Ports", "21-25,53,80,110,143,443,4222,6379");
         var transport = AddField("Transport", "tcp");
         var mode = AddField("Mode", "passive");
         var timeout = AddField("Timeout (ms)", "1000");
@@ -25,7 +25,7 @@ public sealed class ServiceDiscoveryView : FeatureView
             IReadOnlyList<int> portList;
             try
             {
-                portList = PortScanner.ParsePorts(ports.Text);
+                portList = ports.ParsePorts(portField.Text);
             }
             catch (FormatException ex)
             {
@@ -61,7 +61,7 @@ public sealed class ServiceDiscoveryView : FeatureView
 
             SetOutput($"Discovering {portList.Count} port(s) on {address} ({selectedTransport}, {selectedMode}).\n");
             var progress = new ScanOutput(Invoke, AppendOutput, ct);
-            var summary = await ServiceDiscovery.ScanAsync(address, portList, selectedTransport,
+            var summary = await discovery.ScanAsync(address, portList, selectedTransport,
                 selectedMode == "active", TimeSpan.FromMilliseconds(milliseconds), progress, ct);
             progress.Enqueue($"Done. {summary.TcpOpen} TCP port(s) open; {summary.UdpIdentified} UDP service(s) identified.\n");
             if (selectedTransport != "tcp")

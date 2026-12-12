@@ -7,13 +7,16 @@ using IsaTool.App.Features.Decoders;
 using IsaTool.App.Features.Help;
 using IsaTool.App.Features.Http;
 using IsaTool.App.Features.LogViewer;
+using IsaTool.App.Features.Plugins;
 using IsaTool.App.Features.PortScan;
+using IsaTool.App.Features.SystemMonitor;
 using IsaTool.App.Shell;
 using IsaTool.Core.Hosts;
 using IsaTool.Core.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Views;
 
@@ -22,6 +25,90 @@ namespace IsaTool.Tests;
 /// <summary>Tests shared feature utility behavior.</summary>
 public class FeatureTests
 {
+    private readonly IPortScanner _ports = new PortScanner();
+    private readonly IHttpProbeService _http = new HttpProbeService();
+    private readonly ILogReader _logs = new LogReader();
+
+    [Fact]
+    public void DependencyInjection_ResolvesAndDisposesEveryFeatureView()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        using var window = new Window();
+        using var host = new FrameView();
+        var registrations = new ServiceCollection();
+        var features = ServiceRegistration.AddServices(registrations, window, host, action => action());
+        registrations.AddSingleton<IPluginHost>(_ => new PluginHost(Path.Combine(directory, "plugins")));
+        registrations.AddSingleton(_ => new SettingsStore(directory));
+        registrations.AddSingleton(_ => new AppearanceController(window, host, directory));
+        using var provider = registrations.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        var names = new List<string>();
+
+        foreach (var feature in features)
+        {
+            using var scope = provider.CreateScope();
+            var view = feature(scope.ServiceProvider);
+            var disposed = false;
+            view.Disposing += (_, _) => disposed = true;
+            names.Add(view.FeatureName);
+            scope.Dispose();
+            Assert.True(disposed);
+        }
+
+        Assert.Equal(
+            ["HTTP client", "DNS lookup", "TLS certificate", "Port scan", "Service discovery", "Ping / traceroute",
+             "Log viewer", "Processes", "Health monitor", "Decoders", "Intercepting proxy", "Plugins", "Assessment",
+             "Help", "Themes"], names);
+    }
+
+    [Fact]
+    public void DependencyInjection_SharesPluginHostButScopesProcessSampler()
+    {
+        using var window = new Window();
+        using var host = new FrameView();
+        var registrations = new ServiceCollection();
+        ServiceRegistration.AddServices(registrations, window, host, action => action());
+        using var provider = registrations.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+
+        Assert.Same(first.ServiceProvider.GetRequiredService<IPluginHost>(), second.ServiceProvider.GetRequiredService<IPluginHost>());
+        var sampler = first.ServiceProvider.GetRequiredService<IProcessSampler>();
+        Assert.Same(sampler, first.ServiceProvider.GetRequiredService<IProcessSampler>());
+        Assert.NotSame(sampler, second.ServiceProvider.GetRequiredService<IProcessSampler>());
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IProcessSampler>());
+    }
+
+    [Fact]
+    public void FeatureViews_UseTheirOwnDispatchers()
+    {
+        var firstQueue = new Queue<Action>();
+        var secondQueue = new Queue<Action>();
+        using var first = new DispatchTestView(firstQueue.Enqueue);
+        using var second = new DispatchTestView(secondQueue.Enqueue);
+        var firstRan = false;
+        var secondRan = false;
+
+        first.Run(() => firstRan = true);
+        second.Run(() => secondRan = true);
+        Assert.False(firstRan);
+        Assert.False(secondRan);
+
+        Assert.Single(firstQueue)();
+        Assert.True(firstRan);
+        Assert.False(secondRan);
+        Assert.Single(secondQueue)();
+        Assert.True(secondRan);
+    }
+
+    private sealed class DispatchTestView : FeatureView
+    {
+        public DispatchTestView(Action<Action> dispatch) : base(dispatch) { }
+
+        public override string FeatureName => "Test";
+
+        public void Run(Action action) => Invoke(action);
+    }
+
     [Fact]
     public void ReadOnlyOutput_UsesReadableThemeColors()
     {
@@ -199,8 +286,8 @@ public class FeatureTests
     [Fact]
     public void ParsePorts_HandlesRangesAndLists()
     {
-        Assert.Equal([22, 80, 81, 82], PortScanner.ParsePorts("22, 80-82"));
-        Assert.Throws<FormatException>(() => PortScanner.ParsePorts("70000"));
+        Assert.Equal([22, 80, 81, 82], _ports.ParsePorts("22, 80-82"));
+        Assert.Throws<FormatException>(() => _ports.ParsePorts("70000"));
     }
 
     [Fact]
@@ -210,7 +297,7 @@ public class FeatureTests
         listener.Start();
         var open = ((IPEndPoint)listener.LocalEndpoint).Port;
 
-        var results = await PortScanner.ScanAsync("127.0.0.1", [open], TimeSpan.FromSeconds(2), 4);
+        var results = await _ports.ScanAsync("127.0.0.1", [open], TimeSpan.FromSeconds(2), 4);
 
         Assert.True(Assert.Single(results).Open);
     }
@@ -241,7 +328,7 @@ public class FeatureTests
             }
         });
 
-        var result = await HttpProbeService.SendAsync(new HttpProbeRequest($"http://127.0.0.1:{port}/a"));
+        var result = await _http.SendAsync(new HttpProbeRequest($"http://127.0.0.1:{port}/a"));
 
         Assert.Null(result.Error);
         Assert.Equal([302, 200], result.Hops.Select(h => h.StatusCode));
@@ -252,7 +339,7 @@ public class FeatureTests
     [Fact]
     public async Task Http_ReportsInvalidUrl()
     {
-        var result = await HttpProbeService.SendAsync(new HttpProbeRequest("nope"));
+        var result = await _http.SendAsync(new HttpProbeRequest("nope"));
         Assert.NotNull(result.Error);
     }
 
@@ -278,7 +365,7 @@ public class FeatureTests
         app.MapGet("/", () => "ok");
         await app.StartAsync();
 
-        var result = await HttpProbeService.SendAsync(new HttpProbeRequest(Assert.Single(app.Urls), IgnoreCertificateErrors: true));
+        var result = await _http.SendAsync(new HttpProbeRequest(Assert.Single(app.Urls), IgnoreCertificateErrors: true));
 
         Assert.Null(result.Error);
         Assert.Equal(new Version(major, minor), Assert.Single(result.Hops).ProtocolVersion);
@@ -301,8 +388,8 @@ public class FeatureTests
             return (userAgent, cookie);
         });
 
-        var headers = HttpProbeService.ParseHeaders("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0); Cookie: a=1; b=2; Accept: */*");
-        var result = await HttpProbeService.SendAsync(new HttpProbeRequest($"http://127.0.0.1:{port}/", Headers: headers));
+        var headers = _http.ParseHeaders("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0); Cookie: a=1; b=2; Accept: */*");
+        var result = await _http.SendAsync(new HttpProbeRequest($"http://127.0.0.1:{port}/", Headers: headers));
 
         Assert.Null(result.Error);
         var (userAgent, cookie) = await received;
@@ -318,7 +405,7 @@ public class FeatureTests
     [InlineData("User-Agent: \"quoted \\\"; rv:162\"; Accept: */*", "\"quoted \\\"; rv:162\"")]
     public void Http_ParsesHeaderSeparatorsOutsideQuotesAndComments(string input, string expected)
     {
-        var headers = HttpProbeService.ParseHeaders(input);
+        var headers = _http.ParseHeaders(input);
 
         Assert.Equal(2, headers.Count);
         Assert.Equal(expected, headers["User-Agent"]);
@@ -329,7 +416,7 @@ public class FeatureTests
     [Fact]
     public void Http_ParsesNewlinesAndCookies()
     {
-        var headers = HttpProbeService.ParseHeaders("Cookie: a=1; b=2\r\nAccept: */*; X-Test: value");
+        var headers = _http.ParseHeaders("Cookie: a=1; b=2\r\nAccept: */*; X-Test: value");
 
         Assert.Equal(3, headers.Count);
         Assert.Equal("a=1; b=2", headers["Cookie"]);
@@ -352,11 +439,11 @@ public class FeatureTests
         try
         {
             await File.WriteAllLinesAsync(path, ["1", "2", "3", "4"]);
-            var (tail, offset) = await LogReader.ReadTailAsync(path, 2);
+            var (tail, offset) = await _logs.ReadTailAsync(path, 2);
             Assert.Equal(["3", "4"], tail);
 
             await File.AppendAllLinesAsync(path, ["5"]);
-            var (added, _) = await LogReader.ReadAppendedAsync(path, offset);
+            var (added, _) = await _logs.ReadAppendedAsync(path, offset);
             Assert.Equal(["5"], added);
         }
         finally

@@ -3,17 +3,11 @@ using System.Net.NetworkInformation;
 
 namespace IsaTool.App.Features.Ping;
 
-/// <summary>Represents one ICMP echo response.</summary>
-public sealed record PingReply(int Sequence, IPStatus Status, IPAddress? Address, long RoundTripMs);
-
-/// <summary>Represents one hop discovered during a traceroute.</summary>
-public sealed record TraceHop(int Ttl, IPAddress? Address, long RoundTripMs, IPStatus Status);
-
 /// <summary>Runs ICMP ping and TTL-based traceroute probes.</summary>
-public static class NetworkProbe
+internal sealed class NetworkProbe : INetworkProbe
 {
     /// <summary>Sends the requested number of ICMP echo probes.</summary>
-    public static async Task<IReadOnlyList<PingReply>> PingAsync(
+    public async Task<IReadOnlyList<PingReply>> PingAsync(
         string host, int count, int timeoutMs, IProgress<PingReply>? progress = null, CancellationToken ct = default)
     {
         var replies = new List<PingReply>();
@@ -35,7 +29,7 @@ public static class NetworkProbe
     }
 
     /// <summary>Discovers route hops by sending ICMP probes with increasing TTL values.</summary>
-    public static async Task<IReadOnlyList<TraceHop>> TraceAsync(
+    public async Task<IReadOnlyList<TraceHop>> TraceAsync(
         string host, int maxHops, int timeoutMs, IProgress<TraceHop>? progress = null, CancellationToken ct = default)
     {
         var hops = new List<TraceHop>();

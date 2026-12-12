@@ -71,7 +71,7 @@ public sealed class HelpView : FeatureView
         button or when you switch to another tool.
         """;
 
-    public HelpView()
+    public HelpView(Action<Action>? dispatch = null) : base(dispatch)
     {
         Build();
         SetOutput(HelpText);

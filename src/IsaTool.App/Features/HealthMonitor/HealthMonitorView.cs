@@ -6,7 +6,7 @@ namespace IsaTool.App.Features.HealthMonitor;
 /// <summary>Provides the interactive interface for recurring endpoint health checks.</summary>
 public sealed class HealthMonitorView : FeatureView
 {
-    public HealthMonitorView()
+    public HealthMonitorView(IHealthChecker healthChecker, Action<Action>? dispatch = null) : base(dispatch)
     {
         var urls = AddField("URLs (; sep)", "https://example.com");
         var interval = AddField("Interval (s)", "10");
@@ -15,7 +15,7 @@ public sealed class HealthMonitorView : FeatureView
             var endpoints = urls.Text.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Select(u => new HealthEndpoint(u)).ToList();
             _ = int.TryParse(interval.Text, out var seconds);
-            await HealthChecker.RunAsync(endpoints, TimeSpan.FromSeconds(Math.Max(seconds, 1)),
+            await healthChecker.RunAsync(endpoints, TimeSpan.FromSeconds(Math.Max(seconds, 1)),
                 () => SetOutput(Render(endpoints)), ct);
         });
         AddStopButton();

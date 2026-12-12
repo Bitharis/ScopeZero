@@ -7,7 +7,7 @@ namespace IsaTool.App.Features.Tls;
 /// <summary>Provides the interactive interface for inspecting TLS certificates.</summary>
 public sealed class TlsView : FeatureView
 {
-    public TlsView()
+    public TlsView(ITlsInspector inspector, Action<Action>? dispatch = null) : base(dispatch)
     {
         var target = AddField("Host[:port]", "example.com:443");
         AddButton("Inspect", async ct =>
@@ -19,7 +19,7 @@ public sealed class TlsView : FeatureView
             }
 
             SetOutput("Connecting...");
-            var r = await TlsInspector.InspectAsync(host, port, ct);
+            var r = await inspector.InspectAsync(host, port, ct);
             var sb = new StringBuilder();
             if (r.Error is not null)
             {

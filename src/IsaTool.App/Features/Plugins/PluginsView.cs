@@ -6,10 +6,11 @@ namespace IsaTool.App.Features.Plugins;
 /// <summary>Provides the interactive interface for reviewing and enabling plugins.</summary>
 public sealed class PluginsView : FeatureView
 {
-    private readonly PluginHost _host = PluginHost.Shared;
+    private readonly IPluginHost _host;
 
-    public PluginsView()
+    public PluginsView(IPluginHost host, Action<Action>? dispatch = null) : base(dispatch)
     {
+        _host = host;
         var number = AddField("Plugin #");
         AddQuickButton("Refresh", Refresh, sameRow: false);
         AddQuickButton("Allow", () => Act(number.Text, p => _host.Allow(p.Folder), "Approved"));

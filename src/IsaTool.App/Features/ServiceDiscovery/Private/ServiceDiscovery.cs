@@ -9,20 +9,14 @@ using System.Text.Json;
 
 namespace IsaTool.App.Features.ServiceDiscovery;
 
-/// <summary>A service identified on a port, or an open TCP port whose service is unknown.</summary>
-public sealed record ServiceResult(int Port, string Transport, string Description, IReadOnlyList<string>? Details = null);
-
-/// <summary>Counts the conclusive results of a discovery run.</summary>
-public sealed record ServiceSummary(int TcpOpen, int UdpIdentified);
-
 /// <summary>Identifies services using bounded, content-based network probes.</summary>
-public static class ServiceDiscovery
+internal sealed class ServiceDiscovery : IServiceDiscovery
 {
     private const int Concurrency = 64;
     private const int MaxLineLength = 4096;
 
     /// <summary>Scans the selected ports, reporting open TCP ports and identified UDP services.</summary>
-    public static async Task<ServiceSummary> ScanAsync(
+    public async Task<ServiceSummary> ScanAsync(
         IPAddress address, IReadOnlyList<int> ports, string transport, bool active, TimeSpan timeout,
         IProgress<ServiceResult>? progress = null, CancellationToken ct = default)
     {

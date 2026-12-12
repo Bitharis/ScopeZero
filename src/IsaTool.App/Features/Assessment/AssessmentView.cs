@@ -8,11 +8,14 @@ namespace IsaTool.App.Features.Assessment;
 /// <summary>Provides the interactive interface for authorized security assessments.</summary>
 public sealed class AssessmentView : FeatureView
 {
-    private readonly AssessmentStore _store = new();
+    private readonly IAssessmentStore _store;
+    private readonly IAssessmentService _assessment;
     private AssessmentRun? _latest;
 
-    public AssessmentView()
+    public AssessmentView(IAssessmentService assessment, IAssessmentStore store, Action<Action>? dispatch = null) : base(dispatch)
     {
+        _assessment = assessment;
+        _store = store;
         var name = AddField("Assessment", "Company service check");
         var targets = AddField("Hosts / URLs", "https://example.com", 16);
         var ports = AddField("TCP ports", "", 16);
@@ -28,7 +31,7 @@ public sealed class AssessmentView : FeatureView
                 return false;
             }
 
-            if (!AssessmentService.TryBuildDefinition(name.Text, targets.Text, ports.Text, out definition, out var error))
+            if (!_assessment.TryBuildDefinition(name.Text, targets.Text, ports.Text, out definition, out var error))
             {
                 SetOutput(error);
                 return false;
@@ -39,7 +42,7 @@ public sealed class AssessmentView : FeatureView
 
         AddButton("Save scope", _ =>
         {
-            if (!AssessmentService.TryBuildDefinition(name.Text, targets.Text, ports.Text, out var definition, out var error))
+            if (!_assessment.TryBuildDefinition(name.Text, targets.Text, ports.Text, out var definition, out var error))
             {
                 SetOutput(error);
                 return Task.CompletedTask;
@@ -59,7 +62,7 @@ public sealed class AssessmentView : FeatureView
             _store.SaveDefinition(definition);
             SetOutput($"Running checks for {definition.Targets.Count} target(s)...\n");
             var progress = new Progress<string>(message => SetOutput($"Running checks for {definition.Targets.Count} target(s)...\n{message}"));
-            _latest = await AssessmentService.RunAsync(definition, progress, ct);
+            _latest = await _assessment.RunAsync(definition, progress, ct);
             _store.SaveRun(_latest);
             SetOutput(RenderRun(_latest));
         });
@@ -172,9 +175,9 @@ public sealed class AssessmentView : FeatureView
         return sb.ToString();
     }
 
-    private static string RenderCompare(AssessmentRun previous, AssessmentRun current)
+    private string RenderCompare(AssessmentRun previous, AssessmentRun current)
     {
-        var difference = AssessmentService.Compare(previous, current);
+        var difference = _assessment.Compare(previous, current);
         var sb = new StringBuilder($"Comparing {previous.StartedAt.LocalDateTime:G} with {current.StartedAt.LocalDateTime:G}\n");
         sb.AppendLine($"New findings: {difference.NewFindings.Count}; resolved: {difference.ResolvedFindings.Count}\n");
         if (difference.NewFindings.Count > 0)

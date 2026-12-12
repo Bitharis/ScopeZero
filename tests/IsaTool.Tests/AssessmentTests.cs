@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using IsaTool.App.Features.Assessment;
+using IsaTool.App.Features.Http;
+using IsaTool.App.Features.PortScan;
+using IsaTool.App.Features.Tls;
 
 namespace IsaTool.Tests;
 
@@ -8,6 +11,7 @@ namespace IsaTool.Tests;
 public sealed class AssessmentTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    private readonly IAssessmentService _assessment = new AssessmentService(new PortScanner(), new TlsInspector(), new HttpProbeService());
 
     public void Dispose()
     {
@@ -20,16 +24,16 @@ public sealed class AssessmentTests : IDisposable
     [Fact]
     public void BuildDefinition_RequiresExactValidTargetsAndLimits()
     {
-        Assert.True(AssessmentService.TryBuildDefinition("test", "https://example.com;localhost:8443", "80,443,8000-8002",
+        Assert.True(_assessment.TryBuildDefinition("test", "https://example.com;localhost:8443", "80,443,8000-8002",
             out var definition, out _));
         Assert.Equal(2, definition.Targets.Count);
         Assert.Equal([80, 443, 8000, 8001, 8002], definition.Ports);
 
-        Assert.False(AssessmentService.TryBuildDefinition("test", "*.example.com", "", out _, out _));
-        Assert.False(AssessmentService.TryBuildDefinition("test", "10.0.0.0/24", "", out _, out _));
-        Assert.False(AssessmentService.TryBuildDefinition("test", "https://user:secret@example.com/", "", out _, out _));
-        Assert.False(AssessmentService.TryBuildDefinition("test", "https://example.com", "1-100", out _, out _));
-        Assert.False(AssessmentService.TryBuildDefinition("", "example.com", "", out _, out _));
+        Assert.False(_assessment.TryBuildDefinition("test", "*.example.com", "", out _, out _));
+        Assert.False(_assessment.TryBuildDefinition("test", "10.0.0.0/24", "", out _, out _));
+        Assert.False(_assessment.TryBuildDefinition("test", "https://user:secret@example.com/", "", out _, out _));
+        Assert.False(_assessment.TryBuildDefinition("test", "https://example.com", "1-100", out _, out _));
+        Assert.False(_assessment.TryBuildDefinition("", "example.com", "", out _, out _));
     }
 
     [Fact]
@@ -54,7 +58,7 @@ public sealed class AssessmentTests : IDisposable
             Targets = [$"http://127.0.0.1:{port}/"],
         };
 
-        var run = await AssessmentService.RunAsync(definition);
+        var run = await _assessment.RunAsync(definition);
 
         Assert.Contains(run.Findings, f => f.Key == "dns" && f.Summary == "Host name resolved");
         Assert.Contains(run.Findings, f => f.Key == "http:status" && f.Summary.Contains("200"));
@@ -62,6 +66,29 @@ public sealed class AssessmentTests : IDisposable
         Assert.DoesNotContain(run.Findings, f => f.Key == "http:header:Strict-Transport-Security");
         Assert.Contains(run.Findings, f => f.Key == "cookie:session:httponly");
         Assert.DoesNotContain(run.Findings, f => f.Evidence.Contains("private-cookie-value", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunAsync_UsesInjectedNetworkServices()
+    {
+        var ports = new FakePortScanner();
+        var tls = new FakeTlsInspector();
+        var http = new FakeHttpProbeService();
+        IAssessmentService assessment = new AssessmentService(ports, tls, http);
+        using var stop = new CancellationTokenSource();
+
+        var run = await assessment.RunAsync(new AssessmentDefinition
+        {
+            Name = "injected",
+            Targets = ["https://127.0.0.1:8443/"],
+            Ports = [1234],
+        }, ct: stop.Token);
+
+        Assert.Equal(("127.0.0.1", 1234, stop.Token), ports.Probe);
+        Assert.Equal(("127.0.0.1", 8443, stop.Token), tls.Inspection);
+        Assert.Equal(("https://127.0.0.1:8443/", stop.Token), http.Request);
+        Assert.Contains(run.Findings, finding => finding.Key == "port:1234");
+        Assert.Contains(run.Findings, finding => finding.Key == "tls:protocol");
     }
 
     [Fact]
@@ -100,7 +127,7 @@ public sealed class AssessmentTests : IDisposable
             ],
         };
 
-        var diff = AssessmentService.Compare(old, current);
+        var diff = _assessment.Compare(old, current);
 
         Assert.Equal("other", Assert.Single(diff.NewFindings).Target);
         Assert.Equal("host", Assert.Single(diff.ResolvedFindings).Target);
@@ -111,5 +138,46 @@ public sealed class AssessmentTests : IDisposable
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private sealed class FakePortScanner : IPortScanner
+    {
+        public (string Host, int Port, CancellationToken Token)? Probe { get; private set; }
+
+        public IReadOnlyList<int> ParsePorts(string spec) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<PortResult>> ScanAsync(string host, IReadOnlyList<int> ports, TimeSpan timeout,
+            int concurrency, IProgress<PortResult>? progress = null, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
+        {
+            Probe = (host, port, ct);
+            return Task.FromResult(new PortResult(port, true, TimeSpan.Zero));
+        }
+    }
+
+    private sealed class FakeTlsInspector : ITlsInspector
+    {
+        public (string Host, int Port, CancellationToken Token)? Inspection { get; private set; }
+
+        public Task<TlsInspection> InspectAsync(string host, int port, CancellationToken ct = default)
+        {
+            Inspection = (host, port, ct);
+            return Task.FromResult(new TlsInspection("test", null, [], [], null));
+        }
+    }
+
+    private sealed class FakeHttpProbeService : IHttpProbeService
+    {
+        public (string Url, CancellationToken Token)? Request { get; private set; }
+
+        public IReadOnlyDictionary<string, string> ParseHeaders(string text) => throw new NotSupportedException();
+
+        public Task<HttpProbeResult> SendAsync(HttpProbeRequest request, CancellationToken ct = default)
+        {
+            Request = (request.Url, ct);
+            return Task.FromResult(new HttpProbeResult([], [], "", false, TimeSpan.Zero, null));
+        }
     }
 }

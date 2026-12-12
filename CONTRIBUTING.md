@@ -19,6 +19,13 @@ Subject capitalization, trailing periods, and header length are not restricted.
 dotnet test IsaTool.slnx -c Release
 ```
 
+The application registers dependencies in `src/IsaTool.App/Shell/ServiceRegistration.cs`
+using Microsoft.Extensions.DependencyInjection. Define public feature-service interfaces
+in separate files and place their internal or private implementations in a `Private`
+folder. Each feature view has its own scope, which is disposed when switching views;
+the plugin host is shared for the application lifetime, while stateful process samplers
+belong to individual views. Pure formatting and parsing helpers can remain static.
+
 The release workflow tests and packages self-contained binaries for Windows x64 and Linux x64 before creating a GitHub release and attaching both archives.
 
 ## Manual releases

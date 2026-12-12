@@ -5,7 +5,7 @@ using System.Text;
 namespace IsaTool.App.Features.Http;
 
 /// <summary>Sends HTTP requests and captures redirects, headers, and a bounded response body.</summary>
-public static class HttpProbeService
+internal sealed class HttpProbeService : IHttpProbeService
 {
     /// <summary>
     /// The maximum number of redirects allowed.
@@ -20,7 +20,7 @@ public static class HttpProbeService
     /// <summary>
     /// Sends an HTTP request and returns the observed response chain.
     /// </summary>
-    public static async Task<HttpProbeResult> SendAsync(HttpProbeRequest request, CancellationToken ct = default)
+    public async Task<HttpProbeResult> SendAsync(HttpProbeRequest request, CancellationToken ct = default)
     {
         var total = Stopwatch.StartNew();
         var hops = new List<HttpHop>();
@@ -94,7 +94,7 @@ public static class HttpProbeService
     /// <summary>
     /// Parses newline-separated or semicolon-separated <c>Name: value</c> header entries.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> ParseHeaders(string text)
+    public IReadOnlyDictionary<string, string> ParseHeaders(string text)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in SplitHeaderEntries(text))

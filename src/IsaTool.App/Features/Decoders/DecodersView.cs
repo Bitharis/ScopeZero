@@ -5,7 +5,7 @@ namespace IsaTool.App.Features.Decoders;
 /// <summary>Provides interactive JSON, JWT, and Base64 decoding tools.</summary>
 public sealed class DecodersView : FeatureView
 {
-    public DecodersView()
+    public DecodersView(Action<Action>? dispatch = null) : base(dispatch)
     {
         var input = AddField("Input");
         AddButton("Format JSON", _ => Run(() => Codecs.FormatJson(input.Text)));

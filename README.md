@@ -11,7 +11,7 @@
 =================================================
 ```
 
-Cross-platform (Windows and Linux) terminal UI multi-tool for troubleshooting software and web services. Built on .NET 10 and Terminal.Gui. Small, readable code with few dependencies (Terminal.Gui, DnsClient).
+Cross-platform (Windows and Linux) terminal UI multi-tool for troubleshooting software and web services. Built on .NET 10 and Terminal.Gui. Small, readable code with few dependencies (Terminal.Gui, DnsClient, Microsoft.Extensions.DependencyInjection).
 
 ## Build and run
 

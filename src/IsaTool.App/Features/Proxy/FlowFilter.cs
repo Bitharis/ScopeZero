@@ -1,7 +1,10 @@
+using IsaTool.Plugins;
+
 namespace IsaTool.App.Features.Proxy;
 
 /// <summary>View-side filter over captured flows; empty fields match everything.</summary>
-public sealed class FlowFilter(string? text = null, string? status = null, string? contentTypes = null)
+public sealed class FlowFilter(
+    string? text = null, string? status = null, string? contentTypes = null, Func<DecoderInput, string?>? decoder = null)
 {
     private readonly string _text = text?.Trim() ?? string.Empty;
     private readonly string[] _status = Split(status);
@@ -63,8 +66,8 @@ public sealed class FlowFilter(string? text = null, string? status = null, strin
 
         return Has(f.Url) || Has(f.Error) ||
                f.RequestHeaders.Concat(f.ResponseHeaders).Any(h => Has(h.Key) || Has(h.Value)) ||
-               Has(FlowFormatter.BodyText(f.RequestHeaders, f.RequestBody, f.Url, isRequest: true)) ||
-               Has(FlowFormatter.BodyText(f.ResponseHeaders, f.ResponseBody, f.Url, isRequest: false));
+               Has(FlowFormatter.BodyText(f.RequestHeaders, f.RequestBody, f.Url, isRequest: true, decoder)) ||
+               Has(FlowFormatter.BodyText(f.ResponseHeaders, f.ResponseBody, f.Url, isRequest: false, decoder));
     }
 
     private bool Has(string? value) => value?.Contains(_text, StringComparison.OrdinalIgnoreCase) == true;

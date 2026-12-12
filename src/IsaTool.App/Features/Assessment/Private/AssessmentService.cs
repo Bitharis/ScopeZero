@@ -8,11 +8,8 @@ using IsaTool.Core.Hosts;
 
 namespace IsaTool.App.Features.Assessment;
 
-/// <summary>Represents a validated host or URL assessment target.</summary>
-public sealed record AssessmentTarget(string Original, string Host, Uri? WebUri, int TlsPort);
-
 /// <summary>Validates assessment scope and runs its network checks.</summary>
-public static class AssessmentService
+internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, IHttpProbeService http) : IAssessmentService
 {
     private const int MaxTargets = 50;
     private const int MaxPorts = 64;
@@ -25,7 +22,7 @@ public static class AssessmentService
     ];
 
     /// <summary>Builds a bounded assessment definition from user input.</summary>
-    public static bool TryBuildDefinition(string name, string targetsText, string portsText,
+    public bool TryBuildDefinition(string name, string targetsText, string portsText,
         out AssessmentDefinition definition, out string error)
     {
         definition = new AssessmentDefinition();
@@ -97,7 +94,7 @@ public static class AssessmentService
     }
 
     /// <summary>Validates and parses one exact host or HTTP(S) URL target.</summary>
-    public static bool TryParseTarget(string input, out AssessmentTarget target, out string error)
+    public bool TryParseTarget(string input, out AssessmentTarget target, out string error)
     {
         target = new AssessmentTarget(input, "", null, 443);
         error = "";
@@ -132,7 +129,7 @@ public static class AssessmentService
     }
 
     /// <summary>Runs DNS, TLS, HTTP, and selected TCP-port checks for an assessment definition.</summary>
-    public static async Task<AssessmentRun> RunAsync(
+    public async Task<AssessmentRun> RunAsync(
         AssessmentDefinition definition,
         IProgress<string>? progress = null,
         CancellationToken ct = default)
@@ -176,7 +173,7 @@ public static class AssessmentService
             foreach (var port in definition.Ports)
             {
                 ct.ThrowIfCancellationRequested();
-                var result = await PortScanner.ProbeAsync(target.Host, port, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+                var result = await ports.ProbeAsync(target.Host, port, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
                 if (result.Open)
                 {
                     run.Findings.Add(Finding(target.Original, $"port:{port}", "Info", $"TCP port {port} is open",
@@ -189,7 +186,7 @@ public static class AssessmentService
         return run;
     }
 
-    public static AssessmentDifference Compare(AssessmentRun previous, AssessmentRun current)
+    public AssessmentDifference Compare(AssessmentRun previous, AssessmentRun current)
     {
         var old = previous.Findings.Select(Fingerprint).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var now = current.Findings.Select(Fingerprint).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -212,9 +209,9 @@ public static class AssessmentService
         }
     }
 
-    private static async Task CheckTlsAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
+    private async Task CheckTlsAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
     {
-        var result = await TlsInspector.InspectAsync(target.Host, target.TlsPort, ct).ConfigureAwait(false);
+        var result = await tls.InspectAsync(target.Host, target.TlsPort, ct).ConfigureAwait(false);
         if (result.Error is not null)
         {
             run.Findings.Add(Finding(target.Original, "tls", "Warning", "Could not complete TLS check", result.Error));
@@ -241,9 +238,9 @@ public static class AssessmentService
             $"Protocol {result.Protocol}; cipher {result.CipherSuite}; certificate chain length {result.Chain.Count}."));
     }
 
-    private static async Task CheckWebAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
+    private async Task CheckWebAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
     {
-        var result = await HttpProbeService.SendAsync(new HttpProbeRequest(target.WebUri!.ToString(), Timeout: TimeSpan.FromSeconds(10)), ct)
+        var result = await http.SendAsync(new HttpProbeRequest(target.WebUri!.ToString(), Timeout: TimeSpan.FromSeconds(10)), ct)
             .ConfigureAwait(false);
         if (result.Error is not null)
         {

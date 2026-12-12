@@ -6,9 +6,7 @@ namespace IsaTool.App.Features.SystemMonitor;
 /// <summary>Provides the interactive interface for process monitoring.</summary>
 public sealed class SystemMonitorView : FeatureView
 {
-    private readonly ProcessSampler _sampler = new();
-
-    public SystemMonitorView()
+    public SystemMonitorView(IProcessSampler sampler, Action<Action>? dispatch = null) : base(dispatch)
     {
         var sort = AddField("Sort (cpu/mem)", "cpu");
         AddButton("Start", async ct =>
@@ -16,7 +14,7 @@ public sealed class SystemMonitorView : FeatureView
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
             do
             {
-                SetOutput(Render(_sampler.Sample(), sort.Text.Trim().StartsWith('m')));
+                SetOutput(Render(sampler.Sample(), sort.Text.Trim().StartsWith('m')));
             }
             while (await timer.WaitForNextTickAsync(ct));
         });

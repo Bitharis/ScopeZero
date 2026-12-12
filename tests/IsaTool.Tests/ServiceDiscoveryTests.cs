@@ -6,12 +6,58 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using IsaTool.App.Features.PortScan;
 using IsaTool.App.Features.ServiceDiscovery;
+using Terminal.Gui.Input;
+using Terminal.Gui.Views;
 
 namespace IsaTool.Tests;
 
 public class ServiceDiscoveryTests
 {
+    private static readonly IServiceDiscovery Discovery = new ServiceDiscovery();
+
+    [Fact]
+    public void DiscoveryView_UsesInjectedService()
+    {
+        var discovery = new FakeDiscovery();
+        using var view = new ServiceDiscoveryView(discovery, new PortScanner());
+
+        view.SubViews.OfType<Button>().First().InvokeCommand(Command.Accept);
+
+        Assert.Equal(IPAddress.Loopback, discovery.Address);
+        Assert.Contains(443, discovery.Ports);
+        Assert.Equal("tcp", discovery.Transport);
+        Assert.False(discovery.Active);
+        Assert.Equal(TimeSpan.FromSeconds(1), discovery.Timeout);
+        Assert.True(discovery.HasProgress);
+        Assert.True(discovery.Token.CanBeCanceled);
+    }
+
+    private sealed class FakeDiscovery : IServiceDiscovery
+    {
+        public IPAddress? Address { get; private set; }
+        public IReadOnlyList<int> Ports { get; private set; } = [];
+        public string? Transport { get; private set; }
+        public bool Active { get; private set; }
+        public TimeSpan Timeout { get; private set; }
+        public bool HasProgress { get; private set; }
+        public CancellationToken Token { get; private set; }
+
+        public Task<ServiceSummary> ScanAsync(IPAddress address, IReadOnlyList<int> ports, string transport,
+            bool active, TimeSpan timeout, IProgress<ServiceResult>? progress = null, CancellationToken ct = default)
+        {
+            Address = address;
+            Ports = ports;
+            Transport = transport;
+            Active = active;
+            Timeout = timeout;
+            HasProgress = progress is not null;
+            Token = ct;
+            return Task.FromResult(new ServiceSummary(0, 0));
+        }
+    }
+
     [Fact]
     public void ScanOutput_QueuesResultsBeforeCompletion()
     {
@@ -152,7 +198,7 @@ public class ServiceDiscoveryTests
         }, IPAddress.IPv6Loopback);
         var results = new List<ServiceResult>();
 
-        await ServiceDiscovery.ScanAsync(IPAddress.IPv6Loopback, [server.Port], "tcp", true, TimeSpan.FromSeconds(1),
+        await Discovery.ScanAsync(IPAddress.IPv6Loopback, [server.Port], "tcp", true, TimeSpan.FromSeconds(1),
             new InlineProgress<ServiceResult>(results.Add));
 
         Assert.Equal("open - HTTP", Assert.Single(results).Description);
@@ -478,7 +524,7 @@ public class ServiceDiscoveryTests
     public async Task PassiveUdp_IsRejected()
     {
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            ServiceDiscovery.ScanAsync(IPAddress.Loopback, [53], "udp", false, TimeSpan.FromSeconds(1)));
+            Discovery.ScanAsync(IPAddress.Loopback, [53], "udp", false, TimeSpan.FromSeconds(1)));
     }
 
     [Fact]
@@ -517,13 +563,13 @@ public class ServiceDiscoveryTests
         await stop.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            ServiceDiscovery.ScanAsync(IPAddress.Loopback, [12345], "both", true, TimeSpan.FromSeconds(1), ct: stop.Token));
+            Discovery.ScanAsync(IPAddress.Loopback, [12345], "both", true, TimeSpan.FromSeconds(1), ct: stop.Token));
     }
 
     private static async Task<List<ServiceResult>> ScanAsync(int port, string transport, bool active, TimeSpan? timeout = null)
     {
         var results = new List<ServiceResult>();
-        await ServiceDiscovery.ScanAsync(IPAddress.Loopback, [port], transport, active, timeout ?? TimeSpan.FromSeconds(1),
+        await Discovery.ScanAsync(IPAddress.Loopback, [port], transport, active, timeout ?? TimeSpan.FromSeconds(1),
             new InlineProgress<ServiceResult>(results.Add));
         return results;
     }
