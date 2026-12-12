@@ -30,13 +30,15 @@ public sealed class ProxyView : FeatureView
     private const string SettingsName = "proxy";
 
     private readonly FlowStore _store = new();
-    private readonly SettingsStore _settings = new(SettingsStore.DefaultDirectory);
+    private readonly SettingsStore _settings;
     private volatile FlowFilter _filter = FlowFilter.None;
-    private volatile ProxyServer? _server;
+    private volatile IProxyServer? _server;
     private int? _detailId;
 
-    public ProxyView()
+    public ProxyView(IPluginHost plugins, SettingsStore settings, IProxyServerFactory servers, Action<Action>? dispatch = null)
+        : base(dispatch)
     {
+        _settings = settings;
         var saved = _settings.Load<ProxySettings>(SettingsName);
         var port = AddField("Listen port", "8888");
         var address = AddField("Listen address", string.IsNullOrWhiteSpace(saved.ListenAddress) ? "127.0.0.1" : saved.ListenAddress);
@@ -63,13 +65,13 @@ public sealed class ProxyView : FeatureView
 
         void ApplyFilter()
         {
-            _filter = new FlowFilter(search.Text, status.Text, type.Text);
+            _filter = new FlowFilter(search.Text, status.Text, type.Text, plugins.TryDecode);
             Persist();
             _detailId = null;
             Refresh();
         }
 
-        _filter = new FlowFilter(saved.Search, saved.Status, saved.ContentType);
+        _filter = new FlowFilter(saved.Search, saved.Status, saved.ContentType, plugins.TryDecode);
 
         AddButton("Start proxy", async ct =>
         {
@@ -93,12 +95,12 @@ public sealed class ProxyView : FeatureView
 
             var rules = new CaptureRules(only.Text, ignore.Text);
             var rewrites = LoadRules(out var rulesNote);
-            PluginHost.Shared.Reload();
+            plugins.Reload();
             Persist();
             var ca = CertificateAuthority.LoadOrCreate(CertificateAuthority.DefaultDirectory);
             var trustServer = trust.Text.Trim().StartsWith('y');
-            using var server = new ProxyServer(ca, _store,
-                new ProxyOptions(p > 0 ? p : 8888, trustServer, rules, rewrites, PluginHost.Shared, bind, forwardTo));
+            using var server = servers.Create(ca, _store,
+                new ProxyOptions(p > 0 ? p : 8888, trustServer, rules, rewrites, plugins, bind, forwardTo));
             int actual;
             try
             {
@@ -154,7 +156,7 @@ public sealed class ProxyView : FeatureView
             }
 
             _detailId = id;
-            SetOutput(FlowFormatter.FormatDetail(f));
+            SetOutput(FlowFormatter.FormatDetail(f, plugins.TryDecode));
         });
         AddQuickButton("Flow list", () =>
         {

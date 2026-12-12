@@ -6,7 +6,7 @@ namespace IsaTool.App.Features.Http;
 /// <summary>Provides the interactive interface for sending HTTP requests.</summary>
 public sealed class HttpView : FeatureView
 {
-    public HttpView()
+    public HttpView(IHttpProbeService probeService, Action<Action>? dispatch = null) : base(dispatch)
     {
         var url = AddField("URL", "https://");
         var method = AddField("Method", "GET");
@@ -18,16 +18,16 @@ public sealed class HttpView : FeatureView
             var request = new HttpProbeRequest(
                 url.Text,
                 method.Text.Trim(),
-                HttpProbeService.ParseHeaders(headers.Text),
+                probeService.ParseHeaders(headers.Text),
                 body.Text);
-            SetOutput(Format(await HttpProbeService.SendAsync(request, ct)));
+            SetOutput(Format(await probeService.SendAsync(request, ct)));
         });
         AddButtonSameRow("Send (ignore TLS errors)", async ct =>
         {
             SetOutput("Sending...");
             var request = new HttpProbeRequest(url.Text, method.Text.Trim(),
-                HttpProbeService.ParseHeaders(headers.Text), body.Text, IgnoreCertificateErrors: true);
-            var result = await HttpProbeService.SendAsync(request, ct);
+                probeService.ParseHeaders(headers.Text), body.Text, IgnoreCertificateErrors: true);
+            var result = await probeService.SendAsync(request, ct);
             SetOutput(Format(result));
         });
         Build();

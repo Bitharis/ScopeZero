@@ -3,7 +3,7 @@ using IsaTool.Core.Settings;
 namespace IsaTool.App.Features.Assessment;
 
 /// <summary>Stores assessment definitions and runs in a local JSON archive.</summary>
-public sealed class AssessmentStore(string? filePath = null)
+internal sealed class AssessmentStore(string? filePath = null) : IAssessmentStore
 {
     private readonly object _gate = new();
     private readonly string _path = filePath ?? Path.Combine(SettingsStore.DefaultDirectory, "assessments.json");

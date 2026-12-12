@@ -3,21 +3,17 @@ using DnsClient.Protocol;
 
 namespace IsaTool.App.Features.Dns;
 
-/// <summary>Represents a DNS resource record formatted for display.</summary>
-public sealed record DnsRecordRow(string Name, string Type, int Ttl, string Data);
-
-/// <summary>Represents the records and server information returned by a DNS query.</summary>
-public sealed record DnsLookupResult(IReadOnlyList<DnsRecordRow> Records, string? Error, string Server);
-
 /// <summary>Queries DNS records and formats answers for display.</summary>
-public static class DnsLookup
+internal sealed class DnsLookup : IDnsLookup
 {
-    /// <summary>Gets the record types supported by the lookup interface.</summary>
-    public static readonly IReadOnlyList<QueryType> SupportedTypes =
+    private static readonly IReadOnlyList<QueryType> SupportedRecordTypes =
         [QueryType.A, QueryType.AAAA, QueryType.CNAME, QueryType.MX, QueryType.NS, QueryType.TXT, QueryType.SOA, QueryType.PTR];
 
-    /// <summary>Queries a DNS name or reverse-lookup address using the selected server.</summary>
-    public static async Task<DnsLookupResult> QueryAsync(
+    /// <inheritdoc />
+    public IReadOnlyList<QueryType> SupportedTypes => SupportedRecordTypes;
+
+    /// <inheritdoc />
+    public async Task<DnsLookupResult> QueryAsync(
         string name, QueryType type, string? server = null, CancellationToken ct = default)
     {
         name = name.Trim();

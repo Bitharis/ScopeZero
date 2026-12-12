@@ -5,7 +5,7 @@ namespace IsaTool.App.Features.Themes;
 /// <summary>Allows the user to select an application color theme.</summary>
 public sealed class ThemesView : FeatureView
 {
-    public ThemesView(AppearanceController appearance)
+    public ThemesView(AppearanceController appearance, Action<Action>? dispatch = null) : base(dispatch)
     {
         void ShowStatus() => SetOutput(
             $"Current theme: {DisplayName(appearance.Current)}\n\nChoose a theme. Your selection is saved."

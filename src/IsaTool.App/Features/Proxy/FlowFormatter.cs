@@ -12,9 +12,6 @@ public static class FlowFormatter
     private const int MaxDecodedBytes = 8 * 1024 * 1024;
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
-    /// <summary>Set once at startup to let plugins render bodies; returns null when no decoder applies.</summary>
-    public static Func<DecoderInput, string?>? CustomDecoder { get; set; }
-
     /// <summary>Formats flows as a compact list.</summary>
     public static string FormatList(IEnumerable<CapturedFlow> flows)
     {
@@ -30,7 +27,7 @@ public static class FlowFormatter
     }
 
     /// <summary>Formats the complete details of one flow.</summary>
-    public static string FormatDetail(CapturedFlow f)
+    public static string FormatDetail(CapturedFlow f, Func<DecoderInput, string?>? decoder = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"#{f.Id}  {f.StartedAt:u}  {f.Duration.TotalMilliseconds:F0} ms");
@@ -48,14 +45,14 @@ public static class FlowFormatter
         sb.AppendLine().AppendLine("--- REQUEST HEADERS");
         AppendHeaders(sb, f.RequestHeaders);
         sb.AppendLine().AppendLine($"--- REQUEST BODY ({f.RequestBody.Length} bytes)");
-        sb.AppendLine(BodyText(f.RequestHeaders, f.RequestBody, f.Url, isRequest: true));
+        sb.AppendLine(BodyText(f.RequestHeaders, f.RequestBody, f.Url, isRequest: true, decoder));
 
         if (f.StatusCode is not null)
         {
             sb.AppendLine().AppendLine($"--- RESPONSE {f.StatusCode} {f.ReasonPhrase}");
             AppendHeaders(sb, f.ResponseHeaders);
             sb.AppendLine().AppendLine($"--- RESPONSE BODY ({f.ResponseBody.Length} bytes on the wire)");
-            sb.AppendLine(BodyText(f.ResponseHeaders, f.ResponseBody, f.Url, isRequest: false));
+            sb.AppendLine(BodyText(f.ResponseHeaders, f.ResponseBody, f.Url, isRequest: false, decoder));
         }
 
         return sb.ToString();
@@ -63,7 +60,8 @@ public static class FlowFormatter
 
     /// <summary>Decodes and formats a request or response body for display.</summary>
     public static string BodyText(
-        IReadOnlyList<KeyValuePair<string, string>> headers, byte[] body, string url = "", bool isRequest = false)
+        IReadOnlyList<KeyValuePair<string, string>> headers, byte[] body, string url = "", bool isRequest = false,
+        Func<DecoderInput, string?>? decoder = null)
     {
         if (body.Length == 0)
         {
@@ -73,7 +71,7 @@ public static class FlowFormatter
         string? Find(string n) => headers.FirstOrDefault(h => h.Key.Equals(n, StringComparison.OrdinalIgnoreCase)).Value;
 
         var bytes = Decode(Find("Content-Encoding"), body, out var note);
-        if (CustomDecoder?.Invoke(new DecoderInput(url, isRequest, headers, bytes)) is { } custom)
+        if (decoder?.Invoke(new DecoderInput(url, isRequest, headers, bytes)) is { } custom)
         {
             return note + (custom.Length > MaxDisplayChars ? custom[..MaxDisplayChars] + "\n[truncated]" : custom);
         }

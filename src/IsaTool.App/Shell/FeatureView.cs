@@ -1,4 +1,3 @@
-using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -10,12 +9,14 @@ public abstract class FeatureView : View
 {
     private readonly List<View> _rows = [];
     private readonly TextView _output;
+    private readonly Action<Action>? _dispatch;
     private CancellationTokenSource? _cts;
     private View? _last;
 
     /// <summary>Initializes the common feature-screen layout.</summary>
-    protected FeatureView()
+    protected FeatureView(Action<Action>? dispatch = null)
     {
+        _dispatch = dispatch;
         Width = Dim.Fill();
         Height = Dim.Fill();
         CanFocus = true;
@@ -40,9 +41,6 @@ public abstract class FeatureView : View
 
     /// <summary>Gets the display name of the feature.</summary>
     public abstract string FeatureName { get; }
-
-    /// <summary>Set once by the shell before any view is created.</summary>
-    public static IApplication? Application { get; set; }
 
     /// <summary>Finishes layout by adding the output pane below the input controls.</summary>
     protected void Build()
@@ -134,9 +132,9 @@ public abstract class FeatureView : View
     /// <summary>Runs an action on the application thread when one is available.</summary>
     protected void Invoke(Action action)
     {
-        if (Application is { } app)
+        if (_dispatch is { } dispatch)
         {
-            app.Invoke(action);
+            dispatch(action);
         }
         else
         {

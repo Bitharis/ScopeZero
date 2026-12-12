@@ -92,6 +92,38 @@ public sealed class PluginTests : IDisposable
     }
 
     [Fact]
+    public void InjectedPluginDecoder_IsUsedForFlowDetailsAndFiltering()
+    {
+        InstallSamplePlugin();
+        var host = new PluginHost(_dir);
+        host.Allow("RequestSigning");
+        var flow = new CapturedFlow
+        {
+            Url = "http://h/",
+            RequestHeaders = [new("Content-Type", "application/x-www-form-urlencoded")],
+            RequestBody = "a=hello+world"u8.ToArray(),
+        };
+
+        Assert.Contains("a = hello world", FlowFormatter.FormatDetail(flow, host.TryDecode));
+        Assert.True(new FlowFilter(text: "hello world", decoder: host.TryDecode).Matches(flow));
+        Assert.DoesNotContain("a = hello world", FlowFormatter.FormatDetail(flow));
+        Assert.False(new FlowFilter(text: "hello world").Matches(flow));
+    }
+
+    [Fact]
+    public void PluginsView_UsesInjectedHost()
+    {
+        Directory.CreateDirectory(_dir);
+        var host = new PluginHost(_dir);
+        using var view = new PluginsView(host);
+
+#pragma warning disable CS0618
+        var output = Assert.Single(view.SubViews.OfType<Terminal.Gui.Views.TextView>());
+#pragma warning restore CS0618
+        Assert.Contains(_dir, output.Text);
+    }
+
+    [Fact]
     public void ChangedFolder_IsRefusedUntilApprovedAgain()
     {
         var folder = InstallSamplePlugin();
