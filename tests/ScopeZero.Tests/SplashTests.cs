@@ -15,7 +15,7 @@ public class SplashTests
         Assert.InRange(lines[0].Length, 1, 70);
         Assert.All(lines, l => Assert.All(l, c => Assert.InRange(c, ' ', '~')));
     }
-
+    
     [Fact]
     public void Show_DoesNothingWhenOptedOut() => Splash.Show(["--no-splash"]);
 }
