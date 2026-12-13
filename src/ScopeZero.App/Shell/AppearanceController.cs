@@ -84,7 +84,8 @@ public sealed class AppearanceController
     {
         var (scheme, border) = Current switch
         {
-            AppTheme.Default => ((Scheme?)null, (Scheme?)null),
+            AppTheme.Default => CreateTheme(new Color(220, 245, 248), new Color(0, 18, 24),
+                new Color(45, 220, 230), new Color(65, 195, 205), new Color(8, 55, 64)),
             AppTheme.Matrix => CreateTheme(new Color(120, 255, 140), new Color(0, 0, 0),
                 new Color(60, 220, 100), new Color(90, 180, 90), new Color(20, 35, 20)),
             AppTheme.RedTeam => CreateTheme(new Color(238, 232, 230), new Color(24, 22, 25),

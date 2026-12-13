@@ -28,7 +28,7 @@ The binary is named `ScopeZero` (or `ScopeZero.exe` on Windows).
 
 Pick a tool from the list on the left (Up/Down). Press Tab to enter the right pane, Shift+Tab to return to the list, or F6 to switch panes directly. Inside the right pane, Tab moves between fields and buttons; Enter presses a button. Ctrl+Q quits. The in-app **Help** entry has the same reference.
 
-Choose **Themes** to switch between Default, Matrix (green on black), and Red Team
+Choose **Themes** to switch between Default (cyan), Matrix (green on black), and Red Team
 (light text with red accents). The selection is saved for the next launch.
 
 | Tool | Purpose |

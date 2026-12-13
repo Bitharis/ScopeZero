@@ -17,7 +17,7 @@ public sealed class ThemesView : FeatureView
             ShowStatus();
         }
 
-        AddQuickButton("Default", () => Select(AppTheme.Default), sameRow: false);
+        AddQuickButton("Default (Cyan)", () => Select(AppTheme.Default), sameRow: false);
         AddQuickButton("Matrix", () => Select(AppTheme.Matrix));
         AddQuickButton("Red Team", () => Select(AppTheme.RedTeam));
         Build();

@@ -160,8 +160,9 @@ public class FeatureTests
             restored.Select(AppTheme.RedTeam);
             Assert.NotEqual(matrix, nextWindow.GetAttributeForRole(VisualRole.Normal));
             restored.Select(AppTheme.Default);
-            Assert.Equal(defaultNormal, nextWindow.GetAttributeForRole(VisualRole.Normal));
-            Assert.Equal(defaultBorder, nextWindow.Border.View!.GetScheme().Normal);
+            Assert.NotEqual(defaultNormal, nextWindow.GetAttributeForRole(VisualRole.Normal));
+            Assert.NotEqual(defaultBorder, nextWindow.Border.View!.GetScheme().Normal);
+            Assert.Equal(new Color(0, 18, 24), nextWindow.GetScheme().Normal.Background);
         }
         finally
         {
@@ -219,6 +220,7 @@ public class FeatureTests
     }
 
     [Theory]
+    [InlineData(AppTheme.Default)]
     [InlineData(AppTheme.Matrix)]
     [InlineData(AppTheme.RedTeam)]
     public void Themes_KeepTextAndSelectionsReadable(AppTheme theme)
