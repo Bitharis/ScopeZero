@@ -486,3 +486,20 @@ public class FeatureTests
         public string Name { get; set; } = "";
     }
 }
+
+public sealed class AssessmentReportTests
+{
+    private static readonly IsaTool.App.Features.Assessment.AssessmentRun Run = new()
+    {
+        AssessmentName = "a",
+        Findings = [new() { Target = "h", Check = "c", Severity = "Low", Summary = "x,\"y\"", Evidence = "l1\nl2|p" }],
+    };
+
+    [Fact]
+    public void Csv_QuotesSpecialCharacters() =>
+        Assert.Contains("h,c,Low,\"x,\"\"y\"\"\",\"l1\nl2|p\"", new IsaTool.App.Features.Assessment.AssessmentCsvReport().Render(Run));
+
+    [Fact]
+    public void Markdown_EscapesPipesAndNewlines() =>
+        Assert.Contains("| Low | h | c | x,\"y\" | l1<br>l2\\|p |", new IsaTool.App.Features.Assessment.AssessmentMarkdownReport().Render(Run));
+}

@@ -1,3 +1,4 @@
+using System.Text;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -9,6 +10,8 @@ public abstract class FeatureView : View
 {
     private readonly List<View> _rows = [];
     private readonly TextView _output;
+    private readonly StringBuilder _pending = new();
+    private bool _flushQueued;
     private readonly Action<Action>? _dispatch;
     private CancellationTokenSource? _cts;
     private View? _last;
@@ -125,10 +128,38 @@ public abstract class FeatureView : View
     }
 
     /// <summary>Replaces the output text on the application thread.</summary>
-    protected void SetOutput(string text) => Invoke(() => _output.Text = text);
+    protected void SetOutput(string text) => Invoke(() =>
+    {
+        lock (_pending) _pending.Clear();
+        _output.Text = text;
+    });
 
     /// <summary>Appends output text on the application thread.</summary>
-    protected void AppendOutput(string text) => Invoke(() => _output.Text = _output.Text + text);
+    protected void AppendOutput(string text)
+    {
+        lock (_pending)
+        {
+            _pending.Append(text);
+            if (_flushQueued) return;
+            _flushQueued = true;
+        }
+
+        Invoke(FlushPending);
+    }
+
+    // Coalesces bursts of appends into a single text update.
+    private void FlushPending()
+    {
+        string chunk;
+        lock (_pending)
+        {
+            chunk = _pending.ToString();
+            _pending.Clear();
+            _flushQueued = false;
+        }
+
+        if (chunk.Length > 0) _output.Text += chunk;
+    }
 
     /// <summary>Runs an action on the application thread when one is available.</summary>
     protected void Invoke(Action action)
@@ -163,7 +194,8 @@ public abstract class FeatureView : View
 
         void AppendRunOutput(string text) => Invoke(() =>
         {
-            if (ReferenceEquals(_cts, current)) _output.Text = _output.Text + text;
+            FlushPending();
+            if (ReferenceEquals(_cts, current)) _output.Text += text;
         });
     }
 

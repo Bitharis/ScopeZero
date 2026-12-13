@@ -1,0 +1,9 @@
+using IsaTool.App.Shell;
+
+namespace IsaTool.App.Features.PortScan;
+
+internal sealed class PortResultRenderer : IResultRenderer<PortResult>
+{
+    public string Render(PortResult result) =>
+        $"{result.Port,5}/tcp {(result.Open ? "open" : "closed")} ({result.Elapsed.TotalMilliseconds:F0} ms)\n";
+}
