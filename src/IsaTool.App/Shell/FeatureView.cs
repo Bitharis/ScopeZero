@@ -29,6 +29,7 @@ public abstract class FeatureView : View
             ReadOnly = true,
             WordWrap = false,
         };
+        _output.ViewportSettings |= ViewportSettingsFlags.HasScrollBars;
         _output.GettingAttributeForRole += (_, args) =>
         {
             if (args.Role == VisualRole.ReadOnly)
