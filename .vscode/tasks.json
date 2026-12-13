@@ -7,7 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/src/IsaTool.App/IsaTool.App.csproj",
+                "${workspaceFolder}/src/ScopeZero.App/ScopeZero.App.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -19,7 +19,7 @@
             "type": "process",
             "args": [
                 "publish",
-                "${workspaceFolder}/src/IsaTool.App/IsaTool.App.csproj",
+                "${workspaceFolder}/src/ScopeZero.App/ScopeZero.App.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -33,7 +33,7 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/src/IsaTool.App/IsaTool.App.csproj"
+                "${workspaceFolder}/src/ScopeZero.App/ScopeZero.App.csproj"
             ],
             "problemMatcher": "$msCompile"
         }

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ScopeZero</AssemblyName>
+    <ApplicationIcon>..\..\assets\scopezero.ico</ApplicationIcon>
+    <!-- TextView is flagged obsolete in favour of a separate Editor package; the read-only output pane doesn't need it. -->
+    <NoWarn>CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScopeZero.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScopeZero.Core\ScopeZero.Core.csproj" />
+    <ProjectReference Include="..\ScopeZero.Plugins.Abstractions\ScopeZero.Plugins.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DnsClient" Version="1.8.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageReference Include="Terminal.Gui" Version="2.5.0" />
+  </ItemGroup>
+
+</Project>
