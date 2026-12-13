@@ -1,4 +1,3 @@
-using System.Text;
 using IsaTool.App.Shell;
 
 namespace IsaTool.App.Features.HealthMonitor;
@@ -6,7 +5,7 @@ namespace IsaTool.App.Features.HealthMonitor;
 /// <summary>Provides the interactive interface for recurring endpoint health checks.</summary>
 public sealed class HealthMonitorView : FeatureView
 {
-    public HealthMonitorView(IHealthChecker healthChecker, Action<Action>? dispatch = null) : base(dispatch)
+    public HealthMonitorView(IHealthChecker healthChecker, IResultRenderer<IReadOnlyList<HealthEndpoint>> renderer, Action<Action>? dispatch = null) : base(dispatch)
     {
         var urls = AddField("URLs (; sep)", "https://example.com");
         var interval = AddField("Interval (s)", "10");
@@ -16,7 +15,7 @@ public sealed class HealthMonitorView : FeatureView
                 .Select(u => new HealthEndpoint(u)).ToList();
             _ = int.TryParse(interval.Text, out var seconds);
             await healthChecker.RunAsync(endpoints, TimeSpan.FromSeconds(Math.Max(seconds, 1)),
-                () => SetOutput(Render(endpoints)), ct);
+                () => SetOutput(renderer.Render(endpoints)), ct);
         });
         AddStopButton();
         Build();
@@ -24,17 +23,4 @@ public sealed class HealthMonitorView : FeatureView
 
     /// <inheritdoc />
     public override string FeatureName => "Health monitor";
-
-    private static string Render(IEnumerable<HealthEndpoint> endpoints)
-    {
-        var sb = new StringBuilder();
-        foreach (var e in endpoints)
-        {
-            var last = e.Last;
-            var state = last is null ? "..." : last.Healthy ? "UP  " : "DOWN";
-            sb.AppendLine($"{state} {e.UptimePercent,5:F0}%  {last?.Elapsed.TotalMilliseconds ?? 0,6:F0} ms  {last?.Error ?? last?.StatusCode.ToString()}  {e.Url}");
-        }
-
-        return sb.ToString();
-    }
 }

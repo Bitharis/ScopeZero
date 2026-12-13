@@ -8,6 +8,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using IsaTool.App.Features.PortScan;
 using IsaTool.App.Features.ServiceDiscovery;
+using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
@@ -15,13 +16,36 @@ namespace IsaTool.Tests;
 
 public class ServiceDiscoveryTests
 {
-    private static readonly IServiceDiscovery Discovery = new ServiceDiscovery();
+    private static readonly IServiceDiscovery Discovery = new ServiceCollection().AddServiceDiscovery().BuildServiceProvider().GetRequiredService<IServiceDiscovery>();
+
+    private sealed class MarkerProbe : IFallbackProbe
+    {
+        public bool AppliesTo(string? banner) => true;
+
+        public Task<string?> ProbeAsync(ProbeTarget target, List<string> details, CancellationToken ct) =>
+            Task.FromResult<string?>("Marker");
+    }
+
+    [Fact]
+    public async Task RegisteredFallbackProbe_ExtendsDetection()
+    {
+        var services = new ServiceCollection().AddSingleton<IFallbackProbe, MarkerProbe>().AddServiceDiscovery();
+        var discovery = services.BuildServiceProvider().GetRequiredService<IServiceDiscovery>();
+        await using var server = new TcpTestServer((_, ct) => Task.Delay(Timeout.Infinite, ct));
+        var results = new List<ServiceResult>();
+
+        await discovery.ScanAsync(IPAddress.Loopback, [server.Port], "tcp", true, TimeSpan.FromSeconds(1),
+            new Progress<ServiceResult>(results.Add));
+        await Task.Delay(100);
+
+        Assert.Equal("open - Marker", Assert.Single(results).Description);
+    }
 
     [Fact]
     public void DiscoveryView_UsesInjectedService()
     {
         var discovery = new FakeDiscovery();
-        using var view = new ServiceDiscoveryView(discovery, new PortScanner());
+        using var view = new ServiceDiscoveryView(discovery, new PortScanner(), new ServiceResultRenderer());
 
         view.SubViews.OfType<Button>().First().InvokeCommand(Command.Accept);
 
@@ -63,7 +87,7 @@ public class ServiceDiscoveryTests
     {
         var queued = new Queue<Action>();
         var output = new List<string>();
-        var progress = new ServiceDiscoveryView.ScanOutput(queued.Enqueue, output.Add, CancellationToken.None);
+        var progress = new ServiceDiscoveryView.ScanOutput(new ServiceResultRenderer(), queued.Enqueue, output.Add, CancellationToken.None);
 
         progress.Report(new ServiceResult(80, "tcp", "open - HTTP"));
         progress.Report(new ServiceResult(443, "tcp", "open - HTTPS", ["TLS protocol: Tls13"]));
@@ -80,8 +104,8 @@ public class ServiceDiscoveryTests
         var queued = new Queue<Action>();
         var output = new List<string>();
         using var stop = new CancellationTokenSource();
-        var oldScan = new ServiceDiscoveryView.ScanOutput(queued.Enqueue, output.Add, stop.Token);
-        var newScan = new ServiceDiscoveryView.ScanOutput(queued.Enqueue, output.Add, CancellationToken.None);
+        var oldScan = new ServiceDiscoveryView.ScanOutput(new ServiceResultRenderer(), queued.Enqueue, output.Add, stop.Token);
+        var newScan = new ServiceDiscoveryView.ScanOutput(new ServiceResultRenderer(), queued.Enqueue, output.Add, CancellationToken.None);
 
         oldScan.Report(new ServiceResult(80, "tcp", "old"));
         stop.Cancel();

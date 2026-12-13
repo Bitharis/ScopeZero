@@ -104,9 +104,9 @@ public sealed class PluginTests : IDisposable
             RequestBody = "a=hello+world"u8.ToArray(),
         };
 
-        Assert.Contains("a = hello world", FlowFormatter.FormatDetail(flow, host.TryDecode));
+        Assert.Contains("a = hello world", new FlowDetailRenderer(host.TryDecode).Render(flow));
         Assert.True(new FlowFilter(text: "hello world", decoder: host.TryDecode).Matches(flow));
-        Assert.DoesNotContain("a = hello world", FlowFormatter.FormatDetail(flow));
+        Assert.DoesNotContain("a = hello world", new FlowDetailRenderer().Render(flow));
         Assert.False(new FlowFilter(text: "hello world").Matches(flow));
     }
 

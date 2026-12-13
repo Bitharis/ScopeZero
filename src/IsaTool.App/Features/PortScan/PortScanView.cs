@@ -5,7 +5,7 @@ namespace IsaTool.App.Features.PortScan;
 /// <summary>Provides the interactive interface for TCP port scanning.</summary>
 public sealed class PortScanView : FeatureView
 {
-    public PortScanView(IPortScanner scanner, Action<Action>? dispatch = null) : base(dispatch)
+    public PortScanView(IPortScanner scanner, IResultRenderer<PortResult> renderer, Action<Action>? dispatch = null) : base(dispatch)
     {
         var host = AddField("Host", "127.0.0.1");
         var ports = AddField("Ports", "22,80,443,8080");
@@ -29,7 +29,7 @@ public sealed class PortScanView : FeatureView
             {
                 if (r.Open)
                 {
-                    AppendOutput($"{r.Port,5}/tcp open ({r.Elapsed.TotalMilliseconds:F0} ms)\n");
+                    AppendOutput(renderer.Render(r));
                 }
             });
             var results = await scanner.ScanAsync(host.Text.Trim(), list,

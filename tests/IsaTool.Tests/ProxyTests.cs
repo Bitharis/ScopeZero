@@ -73,7 +73,7 @@ public sealed class ProxyTests : IDisposable
             var flow = Assert.Single(store.Snapshot());
             Assert.Equal(200, flow.StatusCode);
             Assert.EndsWith("/hello", flow.Url);
-            Assert.Contains("\"a\": 1", FlowFormatter.FormatDetail(flow));
+            Assert.Contains("\"a\": 1", new FlowDetailRenderer().Render(flow));
             await cts.CancelAsync();
         }
     }

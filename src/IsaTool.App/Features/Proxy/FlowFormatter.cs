@@ -5,58 +5,12 @@ using IsaTool.Plugins;
 
 namespace IsaTool.App.Features.Proxy;
 
-/// <summary>Formats captured proxy flows and decodes displayable response bodies.</summary>
+/// <summary>Decodes displayable response bodies.</summary>
 public static class FlowFormatter
 {
     private const int MaxDisplayChars = 64 * 1024;
     private const int MaxDecodedBytes = 8 * 1024 * 1024;
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
-
-    /// <summary>Formats flows as a compact list.</summary>
-    public static string FormatList(IEnumerable<CapturedFlow> flows)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine($"{"#",4} {"TIME",-8} {"METHOD",-7} {"STATUS",-6} {"MS",6} {"SIZE",8}  URL   (* = rewrite rule or plugin applied)");
-        foreach (var f in flows)
-        {
-            var status = f.StatusCode?.ToString() ?? (f.Error is null ? "..." : "ERR");
-            sb.AppendLine($"{f.Id,4}{(f.AppliedRules.Count > 0 ? '*' : ' ')}{f.StartedAt:HH:mm:ss} {f.Method,-7} {status,-6} {f.Duration.TotalMilliseconds,6:F0} {f.ResponseBody.Length,8}  {f.Url}");
-        }
-
-        return sb.ToString();
-    }
-
-    /// <summary>Formats the complete details of one flow.</summary>
-    public static string FormatDetail(CapturedFlow f, Func<DecoderInput, string?>? decoder = null)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine($"#{f.Id}  {f.StartedAt:u}  {f.Duration.TotalMilliseconds:F0} ms");
-        sb.AppendLine($"{f.Method} {f.Url}");
-        if (f.Error is not null)
-        {
-            sb.AppendLine($"ERROR: {f.Error}");
-        }
-
-        foreach (var rule in f.AppliedRules)
-        {
-            sb.AppendLine($"RULE: {rule}");
-        }
-
-        sb.AppendLine().AppendLine("--- REQUEST HEADERS");
-        AppendHeaders(sb, f.RequestHeaders);
-        sb.AppendLine().AppendLine($"--- REQUEST BODY ({f.RequestBody.Length} bytes)");
-        sb.AppendLine(BodyText(f.RequestHeaders, f.RequestBody, f.Url, isRequest: true, decoder));
-
-        if (f.StatusCode is not null)
-        {
-            sb.AppendLine().AppendLine($"--- RESPONSE {f.StatusCode} {f.ReasonPhrase}");
-            AppendHeaders(sb, f.ResponseHeaders);
-            sb.AppendLine().AppendLine($"--- RESPONSE BODY ({f.ResponseBody.Length} bytes on the wire)");
-            sb.AppendLine(BodyText(f.ResponseHeaders, f.ResponseBody, f.Url, isRequest: false, decoder));
-        }
-
-        return sb.ToString();
-    }
 
     /// <summary>Decodes and formats a request or response body for display.</summary>
     public static string BodyText(
@@ -145,14 +99,6 @@ public static class FlowFormatter
         {
             note = $"[could not decode {encoding}]\n";
             return body;
-        }
-    }
-
-    private static void AppendHeaders(StringBuilder sb, IEnumerable<KeyValuePair<string, string>> headers)
-    {
-        foreach (var (name, value) in headers)
-        {
-            sb.AppendLine($"{name}: {value}");
         }
     }
 

@@ -54,3 +54,9 @@ public sealed class AssessmentArchive
 public sealed record AssessmentDifference(
     IReadOnlyList<AssessmentFinding> NewFindings,
     IReadOnlyList<AssessmentFinding> ResolvedFindings);
+
+/// <summary>A saved assessment definition together with the number of stored runs.</summary>
+public sealed record SavedAssessment(AssessmentDefinition Definition, int RunCount);
+
+/// <summary>Two runs of the same assessment and the findings that changed between them.</summary>
+public sealed record AssessmentComparison(AssessmentRun Previous, AssessmentRun Current, AssessmentDifference Difference);

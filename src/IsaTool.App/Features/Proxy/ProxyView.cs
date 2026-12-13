@@ -33,12 +33,17 @@ public sealed class ProxyView : FeatureView
     private readonly SettingsStore _settings;
     private volatile FlowFilter _filter = FlowFilter.None;
     private volatile IProxyServer? _server;
+    private readonly IResultRenderer<IReadOnlyList<CapturedFlow>> _listRenderer;
+    private readonly IResultRenderer<CapturedFlow> _detailRenderer;
     private int? _detailId;
 
-    public ProxyView(IPluginHost plugins, SettingsStore settings, IProxyServerFactory servers, Action<Action>? dispatch = null)
+    public ProxyView(IPluginHost plugins, SettingsStore settings, IProxyServerFactory servers,
+        IResultRenderer<IReadOnlyList<CapturedFlow>> listRenderer, IResultRenderer<CapturedFlow> detailRenderer, Action<Action>? dispatch = null)
         : base(dispatch)
     {
         _settings = settings;
+        _listRenderer = listRenderer;
+        _detailRenderer = detailRenderer;
         var saved = _settings.Load<ProxySettings>(SettingsName);
         var port = AddField("Listen port", "8888");
         var address = AddField("Listen address", string.IsNullOrWhiteSpace(saved.ListenAddress) ? "127.0.0.1" : saved.ListenAddress);
@@ -156,7 +161,7 @@ public sealed class ProxyView : FeatureView
             }
 
             _detailId = id;
-            SetOutput(FlowFormatter.FormatDetail(f, plugins.TryDecode));
+            SetOutput(_detailRenderer.Render(f));
         });
         AddQuickButton("Flow list", () =>
         {
@@ -237,7 +242,7 @@ public sealed class ProxyView : FeatureView
             var filter = _filter;
             var all = _store.Snapshot();
             var shown = all.Where(filter.Matches).ToList();
-            SetOutput(FlowFormatter.FormatList(shown) +
+            SetOutput(_listRenderer.Render(shown) +
                       (shown.Count == all.Count ? string.Empty : $"\n[{shown.Count} of {all.Count} flows shown - filter active]"));
         }
     }

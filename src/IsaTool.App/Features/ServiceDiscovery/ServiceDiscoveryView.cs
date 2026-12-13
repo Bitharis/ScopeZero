@@ -7,7 +7,7 @@ namespace IsaTool.App.Features.ServiceDiscovery;
 /// <summary>Provides an interface for identifying services on TCP and UDP ports.</summary>
 public sealed class ServiceDiscoveryView : FeatureView
 {
-    public ServiceDiscoveryView(IServiceDiscovery discovery, IPortScanner ports, Action<Action>? dispatch = null) : base(dispatch)
+    public ServiceDiscoveryView(IServiceDiscovery discovery, IPortScanner ports, IResultRenderer<ServiceResult> renderer, Action<Action>? dispatch = null) : base(dispatch)
     {
         var host = AddField("IP address", "127.0.0.1");
         var portField = AddField("Ports", "21-25,53,80,110,143,443,4222,6379");
@@ -60,7 +60,7 @@ public sealed class ServiceDiscoveryView : FeatureView
             }
 
             SetOutput($"Discovering {portList.Count} port(s) on {address} ({selectedTransport}, {selectedMode}).\n");
-            var progress = new ScanOutput(Invoke, AppendOutput, ct);
+            var progress = new ScanOutput(renderer, Invoke, AppendOutput, ct);
             var summary = await discovery.ScanAsync(address, portList, selectedTransport,
                 selectedMode == "active", TimeSpan.FromMilliseconds(milliseconds), progress, ct);
             progress.Enqueue($"Done. {summary.TcpOpen} TCP port(s) open; {summary.UdpIdentified} UDP service(s) identified.\n");
@@ -76,18 +76,12 @@ public sealed class ServiceDiscoveryView : FeatureView
     /// <inheritdoc />
     public override string FeatureName => "Service discovery";
 
-    internal sealed class ScanOutput(Action<Action> invoke, Action<string> append, CancellationToken ct) : IProgress<ServiceResult>
+    internal sealed class ScanOutput(IResultRenderer<ServiceResult> renderer, Action<Action> invoke, Action<string> append, CancellationToken ct) : IProgress<ServiceResult>
     {
         private readonly Queue<string> _pending = new();
         private bool _scheduled;
 
-        public void Report(ServiceResult result)
-        {
-            var details = result.Details is { Count: > 0 }
-                ? string.Concat(result.Details.Select(detail => $"          {detail}\n"))
-                : string.Empty;
-            Enqueue($"{result.Port,5}/{result.Transport} {result.Description}\n{details}");
-        }
+        public void Report(ServiceResult result) => Enqueue(renderer.Render(result));
 
         public void Enqueue(string text)
         {

@@ -1,4 +1,3 @@
-using System.Text;
 using DnsClient;
 using IsaTool.App.Shell;
 
@@ -7,7 +6,7 @@ namespace IsaTool.App.Features.Dns;
 /// <summary>Provides the interactive interface for DNS lookups.</summary>
 public sealed class DnsView : FeatureView
 {
-    public DnsView(IDnsLookup lookup, Action<Action>? dispatch = null) : base(dispatch)
+    public DnsView(IDnsLookup lookup, IResultRenderer<DnsLookupResult> renderer, Action<Action>? dispatch = null) : base(dispatch)
     {
         var name = AddField("Name / IP", "example.com");
         var type = AddField("Type", "A", 14);
@@ -22,23 +21,7 @@ public sealed class DnsView : FeatureView
 
             SetOutput("Querying...");
             var result = await lookup.QueryAsync(name.Text, qt, server.Text, ct);
-            var sb = new StringBuilder($"Server: {result.Server}\n");
-            if (result.Error is not null)
-            {
-                sb.AppendLine($"ERROR: {result.Error}");
-            }
-
-            foreach (var r in result.Records)
-            {
-                sb.AppendLine($"{r.Name,-35} {r.Ttl,6} {r.Type,-6} {r.Data}");
-            }
-
-            if (result.Records.Count == 0 && result.Error is null)
-            {
-                sb.AppendLine("No records.");
-            }
-
-            SetOutput(sb.ToString());
+            SetOutput(renderer.Render(result));
         });
         Build();
     }
