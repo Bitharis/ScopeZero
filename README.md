@@ -1,15 +1,6 @@
-# IsaTool
+# ScopeZero
 
-```text
- ___  ____      _     _____   ___    ___   _
-|_ _|/ ___|    / \   |_   _| / _ \  / _ \ | |
- | | \___ \   / _ \    | |  | | | || | | || |
- | |  ___) | / ___ \   | |  | |_| || |_| || |___
-|___||____/ /_/   \_\  |_|   \___/  \___/ |_____|
-=================================================
- see everything. trust nothing.
-=================================================
-```
+![ScopeZero](assets/scopezero-logo.png)
 
 Cross-platform (Windows and Linux) terminal UI multi-tool for troubleshooting software and web services. Built on .NET 10 and Terminal.Gui. Small, readable code with few dependencies (Terminal.Gui, DnsClient, Microsoft.Extensions.DependencyInjection).
 
@@ -20,18 +11,18 @@ Prebuilt Windows x64 and Linux x64 archives are available on the [Releases](../.
 Building from source requires the .NET 10 SDK.
 
 ```
-dotnet run --project src/IsaTool.App
-dotnet test IsaTool.slnx
+dotnet run --project src/ScopeZero.App
+dotnet test ScopeZero.slnx
 ```
 
 Self-contained single-file binaries:
 
 ```
-dotnet publish src/IsaTool.App -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o out/linux-x64
-dotnet publish src/IsaTool.App -c Release -r win-x64   --self-contained -p:PublishSingleFile=true -o out/win-x64
+dotnet publish src/ScopeZero.App -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o out/linux-x64
+dotnet publish src/ScopeZero.App -c Release -r win-x64   --self-contained -p:PublishSingleFile=true -o out/win-x64
 ```
 
-The binary is named `isatool`.
+The binary is named `ScopeZero` (or `ScopeZero.exe` on Windows).
 
 ## Using it
 
@@ -89,11 +80,11 @@ Enter an assessment name and exact hosts or full `http://` / `https://` URLs, se
 
 Checks include DNS resolution, TLS certificate trust and expiry for HTTPS targets, common website security headers and cookie settings, and the TCP ports you chose. These checks are basic signals, not proof that a system is secure or vulnerable. Missing headers may be appropriate for some services, so review evidence in context.
 
-Scopes and up to 500 results are saved locally in `assessments.json` under the IsaTool user settings folder. Type a saved assessment's name and choose **Load saved** to restore its targets and ports; you must confirm authorization again before running. Choose **Compare previous** to see findings that appeared or disappeared. **Export JSON** or **Export HTML** saves the latest result to the path in **Report file**. Reports can contain internal host names and findings; store and share them carefully.
+Scopes and up to 500 results are saved locally in `assessments.json` under the ScopeZero user settings folder. Type a saved assessment's name and choose **Load saved** to restore its targets and ports; you must confirm authorization again before running. Choose **Compare previous** to see findings that appeared or disappeared. **Export JSON** or **Export HTML** saves the latest result to the path in **Report file**. Reports can contain internal host names and findings; store and share them carefully.
 
 ### Intercepting proxy
 
-1. Press **CA info / install help**. A local root CA is generated in the user config directory (`IsaTool/proxy-ca`), named `IsaTool Debug Proxy CA - REMOVE WHEN DONE`. Leaf certificates it issues are named `... O=IsaTool Debug Proxy (generated)` and last 7 days.
+1. Press **CA info / install help**. A local root CA is generated in the user config directory (`ScopeZero/proxy-ca`), named `ScopeZero Debug Proxy CA - REMOVE WHEN DONE`. Leaf certificates it issues are named `... O=ScopeZero Debug Proxy (generated)` and last 7 days.
 2. Install the CA where the client you are testing trusts it, using the commands shown (Windows, Debian/Ubuntu, RHEL, or per-process options such as `curl --cacert` and `NODE_EXTRA_CA_CERTS`).
 3. **Start proxy**, then point the client at `127.0.0.1:8888` (for example `HTTPS_PROXY=http://127.0.0.1:8888`).
 4. Captured flows are listed live; enter a number in **Flow #** and press **Show flow** for headers and the decoded body (gzip/deflate/br, JSON pretty-printed).
@@ -103,7 +94,7 @@ Scopes and up to 500 results are saved locally in `assessments.json` under the I
 
 #### Rewrite rules
 
-Press **Rules file** to create `proxy-rules.json` (in the IsaTool config directory) with commented-out examples (nothing is active until you uncomment a rule), edit it, then press **Reload rules** (also applied automatically on Start). Rules apply only to captured hosts, never to tunnelled ones. Flows changed by a rule are marked `*` in the list, and the detail view lists each applied action. Mocked responses carry an `X-IsaTool-Mock` header. Invalid rules are skipped and reported.
+Press **Rules file** to create `proxy-rules.json` (in the ScopeZero config directory) with commented-out examples (nothing is active until you uncomment a rule), edit it, then press **Reload rules** (also applied automatically on Start). Rules apply only to captured hosts, never to tunnelled ones. Flows changed by a rule are marked `*` in the list, and the detail view lists each applied action. Mocked responses carry an `X-ScopeZero-Mock` header. Invalid rules are skipped and reported.
 
 ```json
 { "rules": [
@@ -137,18 +128,18 @@ Long-running tools stop with the Stop button or when you switch tools.
 
 ### Plugins
 
-Plugins are compiled .NET class libraries that extend the proxy. They can modify, mock or drop requests (`IRequestHook`), modify responses (`IResponseHook`), and render bodies in the flow detail view (`IBodyDecoder`). A plugin references only `src/IsaTool.Plugins.Abstractions` and implements these interfaces in public classes with a parameterless constructor. `samples/RequestSigning` is a working example (HMAC request signing plus a form-body decoder).
+Plugins are compiled .NET class libraries that extend the proxy. They can modify, mock or drop requests (`IRequestHook`), modify responses (`IResponseHook`), and render bodies in the flow detail view (`IBodyDecoder`). A plugin references only `src/ScopeZero.Plugins.Abstractions` and implements these interfaces in public classes with a parameterless constructor. `samples/RequestSigning` is a working example (HMAC request signing plus a form-body decoder).
 
 1. Publish the plugin: `dotnet publish samples/RequestSigning -c Release -o RequestSigning`.
-2. Copy that folder into the plugin folder shown on the **Plugins** screen (`IsaTool/plugins/` in your config directory) so you have `plugins/RequestSigning/RequestSigning.dll`. The folder name must equal the main DLL name.
+2. Copy that folder into the plugin folder shown on the **Plugins** screen (`ScopeZero/plugins/` in your config directory) so you have `plugins/RequestSigning/RequestSigning.dll`. The folder name must equal the main DLL name.
 3. Open **Plugins**, review the entry, and press **Allow** with its number. Allow stores the SHA-256 of every file in the folder (except `.pdb`) in `plugins/allowed-plugins.json`.
 4. Start the proxy. Flows touched by a plugin are marked `*` and list the plugin in the detail view.
 
-Safety: plugins are **not sandboxed** and run with your full user rights, including access to all decrypted traffic. Nothing loads unless you approved it; if any file in the folder changes, the plugin is refused until you press Allow again (a plugin changed while IsaTool is running requires a restart). A plugin that throws three times is disabled, and its errors are shown on the flow and on the Plugins screen. Plugins only apply to captured hosts. Hooks run synchronously inside the proxy, so keep them fast. A plugin built for a different contract major version is refused. The sample reads `ISATOOL_SIGNING_KEY` (and optionally `ISATOOL_SIGNING_HOST`) from the environment and does nothing without the key.
+Safety: plugins are **not sandboxed** and run with your full user rights, including access to all decrypted traffic. Nothing loads unless you approved it; if any file in the folder changes, the plugin is refused until you press Allow again (a plugin changed while ScopeZero is running requires a restart). A plugin that throws three times is disabled, and its errors are shown on the flow and on the Plugins screen. Plugins only apply to captured hosts. Hooks run synchronously inside the proxy, so keep them fast. A plugin built for a different contract major version is refused. The sample reads `SCOPEZERO_SIGNING_KEY` (and optionally `SCOPEZERO_SIGNING_HOST`) from the environment and does nothing without the key.
 
 #### Writing your own plugin
 
-**1. Create the project.** A class library targeting `net10.0` that references only the contracts project. `Private="false"` stops the contracts DLL being copied into your output, because IsaTool supplies its own copy.
+**1. Create the project.** A class library targeting `net10.0` that references only the contracts project. `Private="false"` stops the contracts DLL being copied into your output, because ScopeZero supplies its own copy.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -157,12 +148,12 @@ Safety: plugins are **not sandboxed** and run with your full user rights, includ
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\IsaTool.Plugins.Abstractions\IsaTool.Plugins.Abstractions.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\ScopeZero.Plugins.Abstractions\ScopeZero.Plugins.Abstractions.csproj" Private="false" />
   </ItemGroup>
 </Project>
 ```
 
-Outside this repo, build `IsaTool.Plugins.Abstractions` and reference its DLL instead. The assembly name must stay `IsaTool.Plugins.Abstractions`.
+Outside this repo, build `ScopeZero.Plugins.Abstractions` and reference its DLL instead. The assembly name must stay `ScopeZero.Plugins.Abstractions`.
 
 **2. Write the plugin class.** Public, non-abstract, with a public parameterless constructor, implementing one or more interfaces. `Name` and `Description` are shown on the Plugins screen. One DLL may contain several plugin classes.
 
@@ -173,7 +164,7 @@ Outside this repo, build `IsaTool.Plugins.Abstractions` and reference its DLL in
 | `IBodyDecoder` | `string? TryDecode(DecoderInput)` | Return readable text for a body, or `null` if it is not yours. Bodies arrive decompressed; check `input.ContentType`. |
 
 ```csharp
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
 namespace MyPlugin;
 
@@ -196,17 +187,17 @@ public sealed class AddTraceId : IRequestHook
 
 Notes for development:
 
-- After every rebuild the hash changes, so the plugin shows `CHANGED SINCE APPROVED` until you press **Allow** again. If it was already loaded in a running IsaTool, restart IsaTool as well.
+- After every rebuild the hash changes, so the plugin shows `CHANGED SINCE APPROVED` until you press **Allow** again. If it was already loaded in a running ScopeZero, restart ScopeZero as well.
 - Plugins run after the rewrite rules and only on captured hosts.
 - An exception in a hook is caught and shown on the flow and on the Plugins screen; after three errors the plugin is disabled.
 - Hooks run synchronously inside the proxy, so keep them fast.
 - A plugin built for a different contracts major version is refused with a message.
-- To debug, attach your IDE to the running `isatool` process and set breakpoints in the plugin.
+- To debug, attach your IDE to the running `scopezero` process and set breakpoints in the plugin.
 - Plugins are not sandboxed: only press **Allow** for code you wrote or reviewed.
 
 ## Layout
 
-Code is organised per feature: `src/IsaTool.App/Features/<Name>/` holds the service (testable logic) and the view (UI). `src/IsaTool.Core` holds shared helpers. To add a feature, subclass `FeatureView` and add it to the list in `Program.cs`.
+Code is organised per feature: `src/ScopeZero.App/Features/<Name>/` holds the service (testable logic) and the view (UI). `src/ScopeZero.Core` holds shared helpers. To add a feature, subclass `FeatureView` and add it to the list in `Program.cs`.
 
 ## Responsible use
 

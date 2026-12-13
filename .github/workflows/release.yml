@@ -29,16 +29,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet test IsaTool.slnx -c Release
-      - run: dotnet publish src/IsaTool.App -c Release -r ${{ matrix.rid }} --self-contained -p:PublishSingleFile=true -o out/${{ matrix.rid }}
+      - run: dotnet test ScopeZero.slnx -c Release
+      - run: dotnet publish src/ScopeZero.App -c Release -r ${{ matrix.rid }} --self-contained -p:PublishSingleFile=true -o out/${{ matrix.rid }}
       - if: runner.os == 'Windows'
-        run: Compress-Archive -Path out/${{ matrix.rid }}/* -DestinationPath isatool-${{ matrix.rid }}.zip
+        run: Compress-Archive -Path out/${{ matrix.rid }}/* -DestinationPath scopezero-${{ matrix.rid }}.zip
       - if: runner.os != 'Windows'
-        run: tar -czf isatool-${{ matrix.rid }}.tar.gz -C out/${{ matrix.rid }} .
+        run: tar -czf scopezero-${{ matrix.rid }}.tar.gz -C out/${{ matrix.rid }} .
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.rid }}
-          path: isatool-${{ matrix.rid }}.*
+          path: scopezero-${{ matrix.rid }}.*
           if-no-files-found: error
 
   github-release:
@@ -57,8 +57,8 @@ jobs:
           path: release-assets
       - name: Verify release packages
         run: |
-          test -s release-assets/isatool-win-x64.zip
-          test -s release-assets/isatool-linux-x64.tar.gz
+          test -s release-assets/scopezero-win-x64.zip
+          test -s release-assets/scopezero-linux-x64.tar.gz
       - name: Create release from conventional commits
         uses: cycjimmy/semantic-release-action@v8
         with:

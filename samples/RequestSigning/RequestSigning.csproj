@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <!-- Private=false: the host supplies this assembly; the plugin folder must not carry its own copy. -->
-    <ProjectReference Include="..\..\src\IsaTool.Plugins.Abstractions\IsaTool.Plugins.Abstractions.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\ScopeZero.Plugins.Abstractions\ScopeZero.Plugins.Abstractions.csproj" Private="false" />
   </ItemGroup>
 
 </Project>

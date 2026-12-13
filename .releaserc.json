@@ -16,7 +16,7 @@
     [
       "@semantic-release/github",
       {
-        "assets": ["release-assets/isatool-win-x64.zip", "release-assets/isatool-linux-x64.tar.gz"],
+        "assets": ["release-assets/scopezero-win-x64.zip", "release-assets/scopezero-linux-x64.tar.gz"],
         "successComment": false,
         "failComment": false
       }
