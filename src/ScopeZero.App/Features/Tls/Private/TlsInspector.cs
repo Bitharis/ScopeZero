@@ -8,17 +8,23 @@ namespace ScopeZero.App.Features.Tls;
 /// <summary>Connects to TLS endpoints and collects protocol and certificate details.</summary>
 internal sealed class TlsInspector : ITlsInspector
 {
-    /// <summary>Inspects the TLS connection to a host and port.</summary>
-    public async Task<TlsInspection> InspectAsync(string host, int port, CancellationToken ct = default)
+    /// <inheritdoc />
+    public Task<TlsInspection> InspectAsync(string host, int port, CancellationToken ct = default) =>
+        InspectAsync(host, port, SslProtocols.None, ct);
+
+    /// <inheritdoc />
+    public async Task<TlsInspection> InspectAsync(string host, int port, SslProtocols protocols, CancellationToken ct = default)
     {
         var policyErrors = new List<string>();
         var chain = new List<TlsCertInfo>();
+        var connected = false;
         try
         {
             using var tcp = new TcpClient();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
             await tcp.ConnectAsync(host, port, timeout.Token).ConfigureAwait(false);
+            connected = true;
 
             // Always accept so the chain can be inspected; problems are reported, not enforced.
             await using var ssl = new SslStream(tcp.GetStream(), false, (_, _, x509Chain, errors) =>
@@ -44,7 +50,7 @@ internal sealed class TlsInspector : ITlsInspector
             await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {
                 TargetHost = host,
-                EnabledSslProtocols = SslProtocols.None,
+                EnabledSslProtocols = protocols,
             }, timeout.Token).ConfigureAwait(false);
 
             return new TlsInspection(ssl.SslProtocol.ToString(), ssl.NegotiatedCipherSuite.ToString(),
@@ -56,7 +62,13 @@ internal sealed class TlsInspector : ITlsInspector
         }
         catch (Exception ex) when (ex is SocketException or IOException or AuthenticationException or OperationCanceledException)
         {
-            return new TlsInspection(string.Empty, null, chain, policyErrors, ex.InnerException?.Message ?? ex.Message);
+            var failure = !connected ? TlsFailureKind.Unreachable
+                : ex is OperationCanceledException ? TlsFailureKind.Timeout
+                : TlsFailureKind.Rejected;
+            return new TlsInspection(string.Empty, null, chain, policyErrors, ex.InnerException?.Message ?? ex.Message)
+            {
+                Failure = failure,
+            };
         }
     }
 
@@ -66,6 +78,28 @@ internal sealed class TlsInspector : ITlsInspector
             .SelectMany(e => e.EnumerateDnsNames())
             .ToList();
         return new TlsCertInfo(cert.Subject, cert.Issuer, cert.NotBefore, cert.NotAfter, cert.Thumbprint,
-            cert.SignatureAlgorithm.FriendlyName ?? cert.SignatureAlgorithm.Value ?? "?", sans);
+            cert.SignatureAlgorithm.FriendlyName ?? cert.SignatureAlgorithm.Value ?? "?", sans)
+        {
+            KeyAlgorithm = cert.PublicKey.Oid.FriendlyName ?? cert.PublicKey.Oid.Value ?? string.Empty,
+            KeySize = KeySize(cert),
+        };
+    }
+
+    private static int KeySize(X509Certificate2 cert)
+    {
+        using var rsa = cert.GetRSAPublicKey();
+        if (rsa is not null)
+        {
+            return rsa.KeySize;
+        }
+
+        using var ecdsa = cert.GetECDsaPublicKey();
+        if (ecdsa is not null)
+        {
+            return ecdsa.KeySize;
+        }
+
+        using var dsa = cert.GetDSAPublicKey();
+        return dsa?.KeySize ?? 0;
     }
 }

@@ -1,25 +1,25 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Text.RegularExpressions;
 using ScopeZero.App.Features.Http;
 using ScopeZero.App.Features.PortScan;
 using ScopeZero.App.Features.Tls;
 using ScopeZero.Core.Hosts;
+using ScopeZero.Core.Security;
 
 namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Validates assessment scope and runs its network checks.</summary>
-internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, IHttpProbeService http) : IAssessmentService
+internal sealed class AssessmentService(
+    IPortScanner ports,
+    ITlsConfigurationAuditor tlsAuditor,
+    IHttpProbeService http,
+    ISecurityHeaderAnalyzer headerAnalyzer) : IAssessmentService
 {
+    /// <summary>Origin sent with a separate website request to detect servers that reflect any origin in CORS headers.</summary>
+    internal const string CorsProbeOrigin = "https://scopezero-cors-probe.invalid";
+
     private const int MaxTargets = 50;
     private const int MaxPorts = 64;
-    private static readonly (string Header, string Advice, string Severity)[] SecurityHeaders =
-    [
-        ("Strict-Transport-Security", "HTTPS site does not set HSTS; browsers may accept a later downgrade to HTTP.", "Medium"),
-        ("Content-Security-Policy", "No Content-Security-Policy header was found.", "Low"),
-        ("X-Content-Type-Options", "No X-Content-Type-Options header was found.", "Low"),
-        ("Referrer-Policy", "No Referrer-Policy header was found.", "Info"),
-    ];
 
     /// <summary>Builds a bounded assessment definition from user input.</summary>
     public bool TryBuildDefinition(string name, string targetsText, string portsText,
@@ -211,10 +211,12 @@ internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, I
 
     private async Task CheckTlsAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
     {
-        var result = await tls.InspectAsync(target.Host, target.TlsPort, ct).ConfigureAwait(false);
+        var audit = await tlsAuditor.AuditAsync(target.Host, target.TlsPort, ct).ConfigureAwait(false);
+        var result = audit.Inspection;
         if (result.Error is not null)
         {
             run.Findings.Add(Finding(target.Original, "tls", "Warning", "Could not complete TLS check", result.Error));
+            AddFindings(target, run, audit.Findings);
             return;
         }
 
@@ -236,12 +238,15 @@ internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, I
 
         run.Findings.Add(Finding(target.Original, "tls:protocol", "Info", "TLS connection details",
             $"Protocol {result.Protocol}; cipher {result.CipherSuite}; certificate chain length {result.Chain.Count}."));
+        AddFindings(target, run, audit.Findings);
     }
 
     private async Task CheckWebAsync(AssessmentTarget target, AssessmentRun run, CancellationToken ct)
     {
-        var result = await http.SendAsync(new HttpProbeRequest(target.WebUri!.ToString(), Timeout: TimeSpan.FromSeconds(10)), ct)
-            .ConfigureAwait(false);
+        // The baseline request carries no Origin: CORS middleware may reject foreign origins (e.g. 403), which would
+        // make status and header grading evaluate an error page instead of the site's normal response.
+        var url = target.WebUri!.ToString();
+        var result = await http.SendAsync(new HttpProbeRequest(url, Timeout: TimeSpan.FromSeconds(10)), ct).ConfigureAwait(false);
         if (result.Error is not null)
         {
             run.Findings.Add(Finding(target.Original, "http", "Warning", "Website request failed", result.Error));
@@ -255,49 +260,26 @@ internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, I
                 $"Final URL: {final.Url}; total time {result.Total.TotalMilliseconds:F0} ms."));
         }
 
-        string? Header(string name) => result.Headers.FirstOrDefault(h => h.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
-        foreach (var (header, advice, severity) in SecurityHeaders)
+        // Headers come from the last hop after redirects, so grade them against that hop's scheme, not the requested one.
+        var responseUri = Uri.TryCreate(final?.Url, UriKind.Absolute, out var finalUri) ? finalUri : target.WebUri;
+        var origin = new Dictionary<string, string> { ["Origin"] = CorsProbeOrigin };
+        var cors = await http.SendAsync(new HttpProbeRequest(url, Headers: origin, Timeout: TimeSpan.FromSeconds(10)), ct).ConfigureAwait(false);
+        var input = cors.Error is null
+            ? new SecurityHeaderInput(responseUri, result.Headers, CorsProbeOrigin, cors.Headers)
+            : new SecurityHeaderInput(responseUri, result.Headers);
+        AddFindings(target, run, headerAnalyzer.Analyze(input));
+    }
+
+    private static void AddFindings(AssessmentTarget target, AssessmentRun run, IEnumerable<SecurityFinding> findings)
+    {
+        foreach (var finding in findings)
         {
-            if (Header(header) is null && (header != "Strict-Transport-Security" || target.WebUri.Scheme == Uri.UriSchemeHttps))
-            {
-                run.Findings.Add(Finding(target.Original, $"http:header:{header}", severity, advice, $"Missing response header: {header}"));
-            }
-        }
-
-        foreach (var cookie in result.Headers.Where(h => h.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase)))
-        {
-            var name = cookie.Value.Split('=', 2)[0];
-            var flags = $"Secure: {HasCookieAttribute(cookie.Value, "Secure")}; " +
-                        $"HttpOnly: {HasCookieAttribute(cookie.Value, "HttpOnly")}; " +
-                        $"SameSite: {CookieSameSite(cookie.Value) ?? "missing"}";
-            if (!cookie.Value.Contains("; Secure", StringComparison.OrdinalIgnoreCase) && target.WebUri.Scheme == Uri.UriSchemeHttps)
-            {
-                run.Findings.Add(Finding(target.Original, $"cookie:{name}:secure", "Medium", $"Cookie '{name}' is missing Secure", flags));
-            }
-
-            if (!cookie.Value.Contains("; HttpOnly", StringComparison.OrdinalIgnoreCase))
-            {
-                run.Findings.Add(Finding(target.Original, $"cookie:{name}:httponly", "Low", $"Cookie '{name}' is missing HttpOnly", flags));
-            }
-
-            if (!Regex.IsMatch(cookie.Value, @";\s*SameSite\s*=", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(50)))
-            {
-                run.Findings.Add(Finding(target.Original, $"cookie:{name}:samesite", "Low", $"Cookie '{name}' has no SameSite setting", flags));
-            }
+            run.Findings.Add(Finding(target.Original, finding.Key, finding.Severity.ToString(), finding.Summary, finding.Evidence));
         }
     }
 
     private static AssessmentFinding Finding(string target, string key, string severity, string summary, string evidence) =>
         new() { Target = target, Key = key, Check = key.Split(':')[0], Severity = severity, Summary = summary, Evidence = evidence };
-
-    private static bool HasCookieAttribute(string cookie, string attribute) =>
-        Regex.IsMatch(cookie, $@";\s*{Regex.Escape(attribute)}(?:\s*;|\s*$)", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(50));
-
-    private static string? CookieSameSite(string cookie)
-    {
-        var match = Regex.Match(cookie, @";\s*SameSite\s*=\s*([^;\s]+)", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(50));
-        return match.Success ? match.Groups[1].Value : null;
-    }
 
     private static string Fingerprint(AssessmentFinding finding) =>
         $"{finding.Target.ToLowerInvariant()}|{finding.Key.ToLowerInvariant()}";

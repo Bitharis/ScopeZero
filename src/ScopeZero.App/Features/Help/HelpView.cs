@@ -26,6 +26,9 @@ public sealed class HelpView : FeatureView
                             IP address. DNS server is optional (e.g. 1.1.1.1).
           TLS certificate   Host[:port] or URL. Shows protocol, cipher, chain,
                             expiry and SANs; chain problems are reported, not fatal.
+                            "Audit configuration" tries TLS 1.0-1.3 one at a time and
+                            flags legacy versions, weak or non-forward-secret ciphers,
+                            short keys and SHA-1/MD5 signatures.
           Port scan         Ports like "22,80,443,8000-8100". TCP connect scan.
           Service discovery TCP banners or active TCP/UDP protocol probes. Active mode
                             can identify HTTP(S), NATS, SMTP, FTP, IMAP, POP3, SSH,
@@ -56,14 +59,18 @@ public sealed class HelpView : FeatureView
                             (set headers, mock/redirect/delay/drop requests, edit response
                             bodies, tag flows); "Reload rules" applies edits. Flows changed
                             by rules show '*' in the list.
+                            "Passive scan" checks the flows matching the view filter for
+                            exposed secrets, tokens in URLs, stack traces/SQL errors,
+                            cacheable authenticated responses and mixed content. It sends
+                            no traffic; secrets are masked. "Show flow" includes its issues.
           Plugins           Lists DLL plugins in the plugin folder. Nothing loads until
                             you review it and press Allow (stores a SHA-256 of the folder;
                             changed files are refused). Plugins can modify/mock/drop proxy
                             requests, modify responses and decode bodies. NOT sandboxed:
                             they run with your full rights, so only allow code you trust.
-          Assessment        Save exact hosts or URLs, check DNS, HTTPS certificates,
-                            website security headers/cookies and only the TCP ports you
-                            choose. Type I AM AUTHORIZED before running. Load saved scopes,
+          Assessment        Save exact hosts or URLs, check DNS, HTTPS certificates and
+                            TLS configuration, website security headers (CSP, HSTS, CORS,
+                            framing), cookies and only the TCP ports you choose. Type I AM AUTHORIZED before running. Load saved scopes,
                             compare runs or export JSON/HTML reports.
           Themes            Choose Default, Matrix or Red Team and save the selection.
 

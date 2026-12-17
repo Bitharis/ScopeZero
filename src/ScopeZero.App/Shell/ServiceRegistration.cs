@@ -34,6 +34,9 @@ internal static class ServiceRegistration
         services.AddSingleton<IHttpProbeService, HttpProbeService>();
         services.AddSingleton<IResultRenderer<TlsInspection>, TlsInspectionRenderer>();
         services.AddSingleton<ITlsInspector, TlsInspector>();
+        services.AddSingleton<ITlsConfigurationAnalyzer, TlsConfigurationAnalyzer>();
+        services.AddSingleton<ITlsConfigurationAuditor, TlsConfigurationAuditor>();
+        services.AddSingleton<IResultRenderer<TlsAuditResult>, TlsAuditResultRenderer>();
         services.AddSingleton<IResultRenderer<DnsLookupResult>, DnsLookupResultRenderer>();
         services.AddSingleton<IDnsLookup, DnsLookup>();
         services.AddServiceDiscovery();
@@ -52,10 +55,12 @@ internal static class ServiceRegistration
         services.AddSingleton<IReportRenderer<AssessmentRun>, AssessmentHtmlReport>();
         services.AddSingleton<IReportRenderer<AssessmentRun>, AssessmentCsvReport>();
         services.AddSingleton<IReportRenderer<AssessmentRun>, AssessmentMarkdownReport>();
+        services.AddSingleton<ISecurityHeaderAnalyzer, SecurityHeaderAnalyzer>();
         services.AddSingleton<IAssessmentService, AssessmentService>();
         services.AddSingleton<IResultRenderer<IReadOnlyList<CapturedFlow>>, FlowListRenderer>();
         services.AddSingleton<IResultRenderer<CapturedFlow>>(sp => new FlowDetailRenderer(sp.GetRequiredService<IPluginHost>().TryDecode));
         services.AddSingleton<IProxyServerFactory, ProxyServerFactory>();
+        services.AddPassiveFlowScanning();
         services.AddScoped<IProcessSampler, ProcessSampler>();
         services.AddScoped<IAssessmentStore, AssessmentStore>();
 

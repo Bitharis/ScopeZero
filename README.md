@@ -35,7 +35,7 @@ Choose **Themes** to switch between Default (cyan), Matrix (green on black), and
 |---|---|
 | HTTP client | Request with method, headers, body; shows redirect chain, timing, headers, body |
 | DNS lookup | A, AAAA, CNAME, MX, NS, TXT, SOA, PTR against system or a chosen DNS server |
-| TLS certificate | Chain, validity/expiry, SANs, protocol, cipher, chain errors |
+| TLS certificate | Chain, validity/expiry, SANs, protocol, cipher, chain errors; configuration audit (see below) |
 | Port scan | TCP connect scan, e.g. `22,80,443,8000-8100` |
 | Service discovery | Identify supported TCP and UDP services, including TLS and STARTTLS |
 | Ping / traceroute | ICMP ping and TTL-based traceroute (no root needed) |
@@ -43,8 +43,19 @@ Choose **Themes** to switch between Default (cyan), Matrix (green on black), and
 | Processes | Live process list sorted by CPU or memory |
 | Health monitor | Periodic HTTP checks of several URLs, uptime percentage |
 | Decoders | JSON formatter, JWT decoder (no signature verification), Base64 |
-| Intercepting proxy | Loopback HTTP/HTTPS proxy that decrypts and records traffic (see below) |
+| Intercepting proxy | Loopback HTTP/HTTPS proxy that decrypts and records traffic, with a passive security scan (see below) |
 | Assessment | Save named scopes, run basic checks, compare results and export reports |
+
+### TLS configuration audit
+
+In **TLS certificate**, press **Audit configuration** to make one handshake per protocol version (TLS 1.0, 1.1, 1.2 and 1.3). The audit reports:
+
+- legacy TLS 1.0/1.1 being accepted, or neither TLS 1.2 nor 1.3 being negotiated
+- broken cipher suites (NULL, export, anonymous, RC4, DES/3DES, MD5), suites without forward secrecy (RSA key exchange) and CBC-mode suites
+- RSA keys under 2048 bits, EC keys under 256 bits and DSA keys
+- MD5 or SHA-1 signatures on issued certificates (self-issued roots are ignored)
+
+Only the cipher suite the server chooses for each version is seen; this is not a full cipher enumeration. A version reported as rejected may also be one that this machine's TLS library refuses to offer (many Linux distributions disable TLS 1.0/1.1 by default), so legacy-protocol results are most reliable from a client that still supports them. OCSP stapling is not checked because .NET does not expose the stapled response.
 
 ### Service discovery
 
@@ -78,7 +89,9 @@ other details require active probing and may be absent when a service does not p
 
 Enter an assessment name and exact hosts or full `http://` / `https://` URLs, separated by semicolons. Wildcards and network ranges are rejected. You can optionally list specific TCP ports to check; no ports are scanned unless you enter them. Type exactly `I AM AUTHORIZED` before running.
 
-Checks include DNS resolution, TLS certificate trust and expiry for HTTPS targets, common website security headers and cookie settings, and the TCP ports you chose. These checks are basic signals, not proof that a system is secure or vulnerable. Missing headers may be appropriate for some services, so review evidence in context.
+Checks include DNS resolution, TLS certificate trust and expiry, the TLS configuration audit described above, website security headers and cookie settings, and the TCP ports you chose. Header values are graded, not just checked for presence: weak Content-Security-Policy (`'unsafe-inline'` without a nonce or hash, `'unsafe-eval'`, wildcard script sources), short or disabled HSTS, missing clickjacking protection on HTML pages, permissive `Referrer-Policy`, CORS that reflects any origin or trusts `null` (High when credentials are allowed), version disclosure in `Server`/`X-Powered-By`, and cookies missing `Secure`/`HttpOnly`/`SameSite`, using `SameSite=None` without `Secure`, or breaking `__Host-`/`__Secure-` prefix rules. To detect CORS reflection, a second website request carries the header `Origin: https://scopezero-cors-probe.invalid` and is used only for the CORS checks; status and all other header checks use a baseline request without `Origin`, so CORS middleware that rejects foreign origins cannot replace the normal response with an error page. These checks are basic signals, not proof that a system is secure or vulnerable. Missing headers may be appropriate for some services, so review evidence in context.
+
+CSP script element and attribute checks use `script-src-elem` and `script-src-attr` respectively, falling back to `script-src` and then `default-src`. The `unsafe-eval` check uses `script-src` or its `default-src` fallback. Checks combine all enforcing CSP policies, including comma-separated policies; report-only policies do not restrict the response.
 
 Scopes and up to 500 results are saved locally in `assessments.json` under the ScopeZero user settings folder. Type a saved assessment's name and choose **Load saved** to restore its targets and ports; you must confirm authorization again before running. Choose **Compare previous** to see findings that appeared or disappeared. **Export JSON** or **Export HTML** saves the latest result to the path in **Report file**. Reports can contain internal host names and findings; store and share them carefully.
 
@@ -90,7 +103,22 @@ Scopes and up to 500 results are saved locally in `assessments.json` under the S
 4. Captured flows are listed live; enter a number in **Flow #** and press **Show flow** for headers and the decoded body (gzip/deflate/br, JSON pretty-printed).
    - **Capture filters** (applied on Start): *Only hosts* and *Ignore hosts* take comma-separated patterns such as `api.corp.com, *.corp.com` (`*.corp.com` does not match `corp.com`). Hosts that don't qualify are tunnelled untouched: not decrypted, not recorded, and no certificate or pinning problems.
    - **View filters** (press **Apply filter**): *Search* (URL, headers, decoded bodies), *Status* (`4xx,5xx,404,err`), *Content type* (`json,xml`). Filters are saved in the settings file and restored on the next run.
-5. When finished, remove the CA from the trust store (commands in the same screen), then press **Delete CA files** to destroy the private key.
+5. Press **Passive scan** to check the flows matching the current view filter (see below). **Show flow** also lists the issues for that flow.
+6. When finished, remove the CA from the trust store (commands in the same screen), then press **Delete CA files** to destroy the private key.
+
+#### Passive scan
+
+The passive scan analyzes traffic already captured and sends nothing. It decodes gzip/deflate/br bodies and scans up to 1 MB of each text response for:
+
+| Check | Examples |
+|---|---|
+| Exposed secrets | AWS access key IDs, private keys, GitHub, Slack and Stripe live tokens, Google API keys in response headers or bodies (`Set-Cookie` is ignored) |
+| Credentials in URLs | `access_token`, `api_key`, `password`, `session` and similar query parameters, and JSON Web Tokens in the URL |
+| Error disclosure | .NET/Java stack traces (including inside JSON), Python tracebacks, PHP errors and database error messages |
+| Cacheable authenticated responses | Successful JSON/HTML/XML/text responses to requests with `Authorization` or `Cookie` whose `Cache-Control` has neither `private` nor `no-store` |
+| Mixed content | HTTPS pages loading scripts, stylesheets, frames, forms or objects (Medium) or media (Low) over HTTP |
+
+Secret values are masked in the output (the first four characters and the length). Findings are hints for review, not confirmed vulnerabilities. Additional checks can be added by implementing `IFlowCheck` and registering it in `PassiveScanRegistration`.
 
 #### Rewrite rules
 
