@@ -35,15 +35,25 @@ public sealed class ProxyView : FeatureView
     private volatile IProxyServer? _server;
     private readonly IResultRenderer<IReadOnlyList<CapturedFlow>> _listRenderer;
     private readonly IResultRenderer<CapturedFlow> _detailRenderer;
-    private int? _detailId;
+    private readonly IFlowScanner _scanner;
+    private readonly IResultRenderer<IReadOnlyList<FlowIssue>> _issuesRenderer;
+
+    // While false, live updates do not replace a flow detail or scan result the user is reading.
+    private bool _showingList = true;
+
+    // Separate from the proxy's run token so starting or stopping a scan never stops the proxy.
+    private CancellationTokenSource? _scanCts;
 
     public ProxyView(IPluginHost plugins, SettingsStore settings, IProxyServerFactory servers,
-        IResultRenderer<IReadOnlyList<CapturedFlow>> listRenderer, IResultRenderer<CapturedFlow> detailRenderer, Action<Action>? dispatch = null)
+        IResultRenderer<IReadOnlyList<CapturedFlow>> listRenderer, IResultRenderer<CapturedFlow> detailRenderer,
+        IFlowScanner scanner, IResultRenderer<IReadOnlyList<FlowIssue>> issuesRenderer, Action<Action>? dispatch = null)
         : base(dispatch)
     {
         _settings = settings;
         _listRenderer = listRenderer;
         _detailRenderer = detailRenderer;
+        _scanner = scanner;
+        _issuesRenderer = issuesRenderer;
         var saved = _settings.Load<ProxySettings>(SettingsName);
         var port = AddField("Listen port", "8888");
         var address = AddField("Listen address", string.IsNullOrWhiteSpace(saved.ListenAddress) ? "127.0.0.1" : saved.ListenAddress);
@@ -72,7 +82,8 @@ public sealed class ProxyView : FeatureView
         {
             _filter = new FlowFilter(search.Text, status.Text, type.Text, plugins.TryDecode);
             Persist();
-            _detailId = null;
+            CancelScan();
+            _showingList = true;
             Refresh();
         }
 
@@ -117,7 +128,7 @@ public sealed class ProxyView : FeatureView
                 return;
             }
 
-            _detailId = null;
+            _showingList = true;
             Refresh();
             _server = server;
             var serving = server.RunAsync(ct);
@@ -160,18 +171,22 @@ public sealed class ProxyView : FeatureView
                 return;
             }
 
-            _detailId = id;
-            SetOutput(_detailRenderer.Render(f));
+            CancelScan();
+            _showingList = false;
+            SetOutput(_detailRenderer.Render(f) + "\n" + _issuesRenderer.Render(_scanner.Scan([f])));
         });
+        AddQuickButton("Passive scan", StartScan);
         AddQuickButton("Flow list", () =>
         {
-            _detailId = null;
+            CancelScan();
+            _showingList = true;
             Refresh();
         }, sameRow: false);
         AddQuickButton("Clear", () =>
         {
+            CancelScan();
             _store.Clear();
-            _detailId = null;
+            _showingList = true;
             Refresh();
         });
         AddQuickButton("CA info / install help", () =>
@@ -209,7 +224,8 @@ public sealed class ProxyView : FeatureView
                   "For HTTPS, first install the CA on the client: press \"CA info / install help\".\n\n"+
                   "CAPTURE (applied on Start): Only hosts / Ignore hosts, e.g. api.corp.com, *.corp.com.\n" +
                   "  Non-matching HTTPS hosts are tunnelled untouched (not decrypted, not recorded).\n" +
-                  "VIEW (press Apply filter): Search text, Status (e.g. 4xx,5xx,404,err), Content type (e.g. json,xml).");
+                  "VIEW (press Apply filter): Search text, Status (e.g. 4xx,5xx,404,err), Content type (e.g. json,xml).\n" +
+                  "PASSIVE SCAN: checks the shown flows for exposed secrets, tokens in URLs, error details, caching and mixed content.");
     }
 
     /// <inheritdoc />
@@ -235,9 +251,63 @@ public sealed class ProxyView : FeatureView
         return set;
     }
 
+    private void StartScan()
+    {
+        CancelScan();
+        var cts = new CancellationTokenSource();
+        _scanCts = cts;
+        var token = cts.Token;
+        var filter = _filter;
+        var flows = _store.Snapshot().Where(filter.Matches).ToList();
+        _showingList = false;
+        SetOutput($"Scanning {flows.Count} flow(s)...");
+        _ = Task.Run(() =>
+        {
+            string text;
+            try
+            {
+                text = $"Scanned {flows.Count} flow(s) matching the current view filter. No traffic was sent.\n\n" +
+                       _issuesRenderer.Render(_scanner.Scan(flows, token));
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                text = $"[error] {ex.Message}";
+            }
+
+            Invoke(() =>
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    SetOutput(text);
+                }
+            });
+        }, token);
+    }
+
+    private void CancelScan()
+    {
+        _scanCts?.Cancel();
+        _scanCts?.Dispose();
+        _scanCts = null;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            CancelScan();
+        }
+
+        base.Dispose(disposing);
+    }
+
     private void Refresh()
     {
-        if (_detailId is null)
+        if (_showingList)
         {
             var filter = _filter;
             var all = _store.Snapshot();

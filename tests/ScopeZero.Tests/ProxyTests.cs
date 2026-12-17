@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -343,6 +344,136 @@ public sealed class ProxyTests : IDisposable
         using var l = new TcpListener(IPAddress.Loopback, 0);
         l.Start();
         return ((IPEndPoint)l.LocalEndpoint).Port;
+    }
+
+    [Fact]
+    public void PassiveScan_FindsMaskedSecretsUrlTokensErrorsAndCaching()
+    {
+        const string awsKey = "AKIAABCDEFGHIJKLMNOP";
+        const string token = "url-token-value-123456";
+        var body = $$"""{"key":"{{awsKey}}","error":"System.InvalidOperationException: boom\n   at Shop.Orders.Load(Int32 id)"}""";
+        var flow = new CapturedFlow
+        {
+            Id = 7,
+            Method = "GET",
+            Url = $"https://api.example.com/orders?access_token={token}&page=1",
+            StatusCode = 200,
+            RequestHeaders = [new("Authorization", "Bearer x")],
+            ResponseHeaders = [new("Content-Type", "application/json"), new("Content-Encoding", "gzip")],
+            ResponseBody = Gzip(body),
+        };
+
+        var issues = CreateScanner().Scan([flow]);
+        var keys = issues.Select(i => i.Finding.Key).ToList();
+
+        Assert.All(issues, i => Assert.Equal(7, i.FlowId));
+        Assert.Contains("secret:aws-access-key", keys);
+        Assert.Contains("url:param:access_token", keys);
+        Assert.Contains("error:stack-trace", keys);
+        Assert.Contains("cache:authenticated", keys);
+        Assert.DoesNotContain(issues, i => i.Finding.Evidence.Contains(awsKey, StringComparison.Ordinal) ||
+                                           i.Finding.Evidence.Contains(token, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PassiveScan_ClassifiesMixedContentAndIgnoresReferenceLinks()
+    {
+        static CapturedFlow Page(int id, string html) => new()
+        {
+            Id = id,
+            Method = "GET",
+            Url = "https://www.example.com/",
+            StatusCode = 200,
+            ResponseHeaders = [new("Content-Type", "text/html"), new("Cache-Control", "private")],
+            ResponseBody = Encoding.UTF8.GetBytes(html),
+        };
+
+        var issues = CreateScanner().Scan(
+        [
+            Page(1, """<link rel="canonical" href="http://www.example.com/"><img src="http://cdn.example.com/a.png">"""),
+            Page(2, """<script src="http://cdn.example.com/app.js"></script>"""),
+            Page(3, """<a href="http://elsewhere.example.com/">plain links are fine</a>"""),
+        ]);
+
+        Assert.Equal("mixed-content:passive", Assert.Single(issues, i => i.FlowId == 1).Finding.Key);
+        Assert.Equal("mixed-content:active", Assert.Single(issues, i => i.FlowId == 2).Finding.Key);
+        Assert.DoesNotContain(issues, i => i.FlowId == 3);
+    }
+
+    [Theory]
+    [InlineData("""<img data-src="http://cdn.example.com/a.png" src="/a.png">""", null)]
+    [InlineData("""<img alt="src=http://cdn.example.com/a.png" src="/a.png">""", null)]
+    [InlineData("""<link href="http://cdn.example.com/a.css" rel="preload stylesheet">""", "mixed-content:active")]
+    [InlineData("""<object data='http://cdn.example.com/a.swf'></object>""", "mixed-content:active")]
+    public void PassiveScan_MatchesOnlyCompleteResourceAttributes(string html, string? expected)
+    {
+        var issues = CreateScanner().Scan([new CapturedFlow
+        {
+            Id = 1,
+            Method = "GET",
+            Url = "https://www.example.com/",
+            StatusCode = 200,
+            ResponseHeaders = [new("Content-Type", "text/html")],
+            ResponseBody = Encoding.UTF8.GetBytes(html),
+        }]);
+
+        Assert.Equal(expected, issues.SingleOrDefault()?.Finding.Key);
+    }
+
+    [Theory]
+    [InlineData("public, max-age=600, x-private-cache=1", true)]
+    [InlineData("private=\"Set-Cookie\", max-age=600", true)]
+    [InlineData("max-age=600", true)]
+    [InlineData("max-age=600, Private", false)]
+    [InlineData("no-cache, no-store", false)]
+    public void PassiveScan_ParsesCacheControlDirectives(string cacheControl, bool flagged)
+    {
+        var issues = CreateScanner().Scan([new CapturedFlow
+        {
+            Id = 1,
+            Method = "GET",
+            Url = "https://api.example.com/me",
+            StatusCode = 200,
+            RequestHeaders = [new("Cookie", "sid=1")],
+            ResponseHeaders = [new("Content-Type", "application/json"), new("Cache-Control", cacheControl)],
+            ResponseBody = Encoding.UTF8.GetBytes("{}"),
+        }]);
+
+        Assert.Equal(flagged, issues.Any(i => i.Finding.Key == "cache:authenticated"));
+    }
+
+    [Theory]
+    [InlineData("application/json; charset=utf-16", false)]
+    [InlineData("application/json; charset=unknown-label", true)]
+    public void PassiveScan_DecodesResponseCharset(string contentType, bool withBom)
+    {
+        var body = """{"key":"AKIAABCDEFGHIJKLMNOP"}""";
+        var bytes = withBom ? [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(body)] : Encoding.Unicode.GetBytes(body);
+        var issues = CreateScanner().Scan([new CapturedFlow
+        {
+            Id = 1,
+            Method = "GET",
+            Url = "https://api.example.com/config",
+            StatusCode = 200,
+            ResponseHeaders = [new("Content-Type", contentType), new("Cache-Control", "no-store")],
+            ResponseBody = bytes,
+        }]);
+
+        Assert.Contains(issues, i => i.Finding.Key == "secret:aws-access-key");
+    }
+
+    private static PassiveFlowScanner CreateScanner() =>
+        new([new SecretExposureCheck(), new TokenInUrlCheck(), new ErrorDisclosureCheck(), new SensitiveCachingCheck(), new MixedContentCheck()]);
+
+    private static byte[] Gzip(string text)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionMode.Compress))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return output.ToArray();
     }
 
     private sealed class TestProxy(ProxyServer server, int port, X509Certificate2 ca) : IDisposable
