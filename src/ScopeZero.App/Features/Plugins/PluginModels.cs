@@ -1,6 +1,6 @@
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Plugins;
+namespace ScopeZero.App.Features.Plugins;
 
 /// <summary>Describes a plugin's approval and load state.</summary>
 public enum PluginStatus

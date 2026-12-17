@@ -2,18 +2,18 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>isatool</AssemblyName>
+    <AssemblyName>scopezero</AssemblyName>
     <!-- TextView is flagged obsolete in favour of a separate Editor package; the read-only output pane doesn't need it. -->
     <NoWarn>CS0618</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="IsaTool.Tests" />
+    <InternalsVisibleTo Include="ScopeZero.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\IsaTool.Core\IsaTool.Core.csproj" />
-    <ProjectReference Include="..\IsaTool.Plugins.Abstractions\IsaTool.Plugins.Abstractions.csproj" />
+    <ProjectReference Include="..\ScopeZero.Core\ScopeZero.Core.csproj" />
+    <ProjectReference Include="..\ScopeZero.Plugins.Abstractions\ScopeZero.Plugins.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

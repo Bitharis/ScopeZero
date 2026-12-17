@@ -1,6 +1,6 @@
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Plugins;
+namespace ScopeZero.App.Features.Plugins;
 
 /// <summary>Manages plugins and applies their hooks and decoders.</summary>
 public interface IPluginHost

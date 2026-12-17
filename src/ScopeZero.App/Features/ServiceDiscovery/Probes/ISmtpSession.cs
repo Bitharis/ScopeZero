@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>SMTP dialogue steps reused by several probes.</summary>
 public interface ISmtpSession

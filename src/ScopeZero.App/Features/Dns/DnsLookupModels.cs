@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Dns;
+namespace ScopeZero.App.Features.Dns;
 
 /// <summary>Represents a DNS resource record formatted for display.</summary>
 public sealed record DnsRecordRow(string Name, string Type, int Ttl, string Data);

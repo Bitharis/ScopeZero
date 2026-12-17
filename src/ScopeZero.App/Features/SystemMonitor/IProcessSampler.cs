@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.SystemMonitor;
+namespace ScopeZero.App.Features.SystemMonitor;
 
 /// <summary>Samples processes and computes CPU utilization between samples.</summary>
 public interface IProcessSampler

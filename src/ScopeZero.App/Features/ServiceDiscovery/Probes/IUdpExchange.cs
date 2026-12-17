@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Sends one datagram and waits for a single reply.</summary>
 public interface IUdpExchange

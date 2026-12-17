@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Runs the matching <see cref="IStartTlsProtocol"/> and the TLS handshake that follows it.</summary>
 public interface IStartTlsUpgrader

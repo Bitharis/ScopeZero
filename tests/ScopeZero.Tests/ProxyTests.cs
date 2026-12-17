@@ -3,9 +3,9 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using IsaTool.App.Features.Proxy;
+using ScopeZero.App.Features.Proxy;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests certificate and traffic handling behavior of the intercepting proxy.</summary>
 public sealed class ProxyTests : IDisposable
@@ -26,7 +26,7 @@ public sealed class ProxyTests : IDisposable
         var ca = CertificateAuthority.LoadOrCreate(_dir);
         var again = CertificateAuthority.LoadOrCreate(_dir);
 
-        Assert.Contains("IsaTool", ca.Certificate.Subject);
+        Assert.Contains("ScopeZero", ca.Certificate.Subject);
         Assert.Contains("REMOVE WHEN DONE", ca.Certificate.Subject);
         Assert.Equal(ca.Certificate.Thumbprint, again.Certificate.Thumbprint);
         Assert.True(File.Exists(ca.CertificatePath));
@@ -41,7 +41,7 @@ public sealed class ProxyTests : IDisposable
         var ca = CertificateAuthority.LoadOrCreate(_dir);
         var leaf = ca.GetLeaf("example.test");
 
-        Assert.Contains("IsaTool", leaf.Subject);
+        Assert.Contains("ScopeZero", leaf.Subject);
         Assert.Equal(ca.Certificate.Subject, leaf.Issuer);
         Assert.True(Trusts(ca.Certificate, leaf));
     }

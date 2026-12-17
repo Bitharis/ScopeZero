@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Ping;
+namespace ScopeZero.App.Features.Ping;
 
 internal sealed class PingReplyRenderer : IResultRenderer<PingReply>
 {

@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 
-namespace IsaTool.App.Features.Tls;
+namespace ScopeZero.App.Features.Tls;
 
 /// <summary>Connects to TLS endpoints and collects protocol and certificate details.</summary>
 internal sealed class TlsInspector : ITlsInspector

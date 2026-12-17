@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 internal sealed class HttpProbeResultRenderer : IResultRenderer<HttpProbeResult>
 {

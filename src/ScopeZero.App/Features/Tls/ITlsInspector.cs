@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Tls;
+namespace ScopeZero.App.Features.Tls;
 
 /// <summary>Connects to TLS endpoints and collects protocol and certificate details.</summary>
 public interface ITlsInspector

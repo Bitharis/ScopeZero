@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>A service identified on a port, or an open TCP port whose service is unknown.</summary>
 public sealed record ServiceResult(int Port, string Transport, string Description, IReadOnlyList<string>? Details = null);

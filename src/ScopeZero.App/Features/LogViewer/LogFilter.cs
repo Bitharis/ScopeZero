@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace IsaTool.App.Features.LogViewer;
+namespace ScopeZero.App.Features.LogViewer;
 
 /// <summary>Filters log lines using text or a bounded regular expression.</summary>
 public sealed class LogFilter

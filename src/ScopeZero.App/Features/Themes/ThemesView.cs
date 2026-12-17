@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Themes;
+namespace ScopeZero.App.Features.Themes;
 
 /// <summary>Allows the user to select an application color theme.</summary>
 public sealed class ThemesView : FeatureView

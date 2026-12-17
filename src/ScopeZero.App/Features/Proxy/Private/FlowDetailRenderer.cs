@@ -1,8 +1,8 @@
 using System.Text;
-using IsaTool.App.Shell;
-using IsaTool.Plugins;
+using ScopeZero.App.Shell;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Formats the complete details of one flow, optionally decoding bodies with a plugin decoder.</summary>
 internal sealed class FlowDetailRenderer(Func<DecoderInput, string?>? decoder = null) : IResultRenderer<CapturedFlow>

@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal static class RedisWire
 {

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace IsaTool.App.Shell;
+namespace ScopeZero.App.Shell;
 
 /// <summary>Startup banner; skipped when output is redirected or --no-splash is given.</summary>
 public static class Splash

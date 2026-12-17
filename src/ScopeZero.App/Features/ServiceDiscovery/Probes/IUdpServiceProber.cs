@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Tries each <see cref="IUdpServiceProbe"/> against one UDP port.</summary>
 public interface IUdpServiceProber

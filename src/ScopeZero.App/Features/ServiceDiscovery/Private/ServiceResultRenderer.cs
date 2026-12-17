@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal sealed class ServiceResultRenderer : IResultRenderer<ServiceResult>
 {

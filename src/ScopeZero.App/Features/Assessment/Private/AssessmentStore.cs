@@ -1,6 +1,6 @@
-using IsaTool.Core.Settings;
+using ScopeZero.Core.Settings;
 
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Stores assessment definitions and runs in a local JSON archive.</summary>
 internal sealed class AssessmentStore(string? filePath = null) : IAssessmentStore

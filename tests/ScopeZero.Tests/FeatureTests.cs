@@ -3,16 +3,16 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using IsaTool.App.Features.Decoders;
-using IsaTool.App.Features.Help;
-using IsaTool.App.Features.Http;
-using IsaTool.App.Features.LogViewer;
-using IsaTool.App.Features.Plugins;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Features.SystemMonitor;
-using IsaTool.App.Shell;
-using IsaTool.Core.Hosts;
-using IsaTool.Core.Settings;
+using ScopeZero.App.Features.Decoders;
+using ScopeZero.App.Features.Help;
+using ScopeZero.App.Features.Http;
+using ScopeZero.App.Features.LogViewer;
+using ScopeZero.App.Features.Plugins;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Features.SystemMonitor;
+using ScopeZero.App.Shell;
+using ScopeZero.Core.Hosts;
+using ScopeZero.Core.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Views;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests shared feature utility behavior.</summary>
 public class FeatureTests
@@ -489,7 +489,7 @@ public class FeatureTests
 
 public sealed class AssessmentReportTests
 {
-    private static readonly IsaTool.App.Features.Assessment.AssessmentRun Run = new()
+    private static readonly ScopeZero.App.Features.Assessment.AssessmentRun Run = new()
     {
         AssessmentName = "a",
         Findings = [new() { Target = "h", Check = "c", Severity = "Low", Summary = "x,\"y\"", Evidence = "l1\nl2|p" }],
@@ -497,9 +497,9 @@ public sealed class AssessmentReportTests
 
     [Fact]
     public void Csv_QuotesSpecialCharacters() =>
-        Assert.Contains("h,c,Low,\"x,\"\"y\"\"\",\"l1\nl2|p\"", new IsaTool.App.Features.Assessment.AssessmentCsvReport().Render(Run));
+        Assert.Contains("h,c,Low,\"x,\"\"y\"\"\",\"l1\nl2|p\"", new ScopeZero.App.Features.Assessment.AssessmentCsvReport().Render(Run));
 
     [Fact]
     public void Markdown_EscapesPipesAndNewlines() =>
-        Assert.Contains("| Low | h | c | x,\"y\" | l1<br>l2\\|p |", new IsaTool.App.Features.Assessment.AssessmentMarkdownReport().Render(Run));
+        Assert.Contains("| Low | h | c | x,\"y\" | l1<br>l2\\|p |", new ScopeZero.App.Features.Assessment.AssessmentMarkdownReport().Render(Run));
 }

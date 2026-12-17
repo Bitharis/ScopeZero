@@ -1,7 +1,7 @@
 using System.Net;
-using IsaTool.App.Features.Plugins;
+using ScopeZero.App.Features.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Configures an intercepting proxy server.</summary>
 public sealed record ProxyOptions(

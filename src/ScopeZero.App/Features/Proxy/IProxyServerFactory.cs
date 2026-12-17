@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Creates proxy instances with session-specific options.</summary>
 public interface IProxyServerFactory

@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.HealthMonitor;
+namespace ScopeZero.App.Features.HealthMonitor;
 
 internal sealed class HealthEndpointsRenderer : IResultRenderer<IReadOnlyList<HealthEndpoint>>
 {

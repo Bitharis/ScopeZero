@@ -1,6 +1,6 @@
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>View-side filter over captured flows; empty fields match everything.</summary>
 public sealed class FlowFilter(

@@ -3,11 +3,11 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
-using IsaTool.Core.Hosts;
-using IsaTool.Plugins;
-using IsaTool.App.Features.Plugins;
+using ScopeZero.Core.Hosts;
+using ScopeZero.Plugins;
+using ScopeZero.App.Features.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>
 /// HTTP/HTTPS intercepting proxy, loopback-only unless a bind address is given. In forward mode HTTPS is

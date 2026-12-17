@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Represents the request line and headers read from the proxy client.</summary>
 public sealed record RequestHead(string Method, string Target, string Version, List<KeyValuePair<string, string>> Headers)

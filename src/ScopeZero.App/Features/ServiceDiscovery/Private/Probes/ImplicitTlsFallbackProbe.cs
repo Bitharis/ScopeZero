@@ -2,7 +2,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Detects services behind an implicit TLS listener (SMTP, HTTPS, Redis or unknown).</summary>
 internal sealed class ImplicitTlsFallbackProbe(

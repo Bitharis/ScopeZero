@@ -16,10 +16,10 @@ Subject capitalization, trailing periods, and header length are not restricted.
 ## Local checks
 
 ```text
-dotnet test IsaTool.slnx -c Release
+dotnet test ScopeZero.slnx -c Release
 ```
 
-The application registers dependencies in `src/IsaTool.App/Shell/ServiceRegistration.cs`
+The application registers dependencies in `src/ScopeZero.App/Shell/ServiceRegistration.cs`
 using Microsoft.Extensions.DependencyInjection. Define public feature-service interfaces
 in separate files and place their internal or private implementations in a `Private`
 folder. Each feature view has its own scope, which is disposed when switching views;

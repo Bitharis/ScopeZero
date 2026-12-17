@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.HealthMonitor;
+namespace ScopeZero.App.Features.HealthMonitor;
 
 /// <summary>Provides the interactive interface for recurring endpoint health checks.</summary>
 public sealed class HealthMonitorView : FeatureView

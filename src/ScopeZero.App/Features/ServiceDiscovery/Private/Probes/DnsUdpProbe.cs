@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal sealed class DnsUdpProbe(IUdpExchange exchange) : IUdpServiceProbe
 {

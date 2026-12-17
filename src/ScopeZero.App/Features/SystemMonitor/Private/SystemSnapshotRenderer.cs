@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.SystemMonitor;
+namespace ScopeZero.App.Features.SystemMonitor;
 
 /// <summary>Renders the snapshot's processes in the order given, limited to the first 60.</summary>
 internal sealed class SystemSnapshotRenderer : IResultRenderer<SystemSnapshot>

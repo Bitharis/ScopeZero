@@ -1,23 +1,23 @@
-using IsaTool.App.Features.Assessment;
-using IsaTool.App.Features.Decoders;
-using IsaTool.App.Features.Dns;
-using IsaTool.App.Features.HealthMonitor;
-using IsaTool.App.Features.Help;
-using IsaTool.App.Features.Http;
-using IsaTool.App.Features.LogViewer;
-using IsaTool.App.Features.Ping;
-using IsaTool.App.Features.Plugins;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Features.Proxy;
-using IsaTool.App.Features.ServiceDiscovery;
-using IsaTool.App.Features.SystemMonitor;
-using IsaTool.App.Features.Themes;
-using IsaTool.App.Features.Tls;
-using IsaTool.Core.Settings;
+using ScopeZero.App.Features.Assessment;
+using ScopeZero.App.Features.Decoders;
+using ScopeZero.App.Features.Dns;
+using ScopeZero.App.Features.HealthMonitor;
+using ScopeZero.App.Features.Help;
+using ScopeZero.App.Features.Http;
+using ScopeZero.App.Features.LogViewer;
+using ScopeZero.App.Features.Ping;
+using ScopeZero.App.Features.Plugins;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Features.Proxy;
+using ScopeZero.App.Features.ServiceDiscovery;
+using ScopeZero.App.Features.SystemMonitor;
+using ScopeZero.App.Features.Themes;
+using ScopeZero.App.Features.Tls;
+using ScopeZero.Core.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.Views;
 
-namespace IsaTool.App.Shell;
+namespace ScopeZero.App.Shell;
 
 internal static class ServiceRegistration
 {

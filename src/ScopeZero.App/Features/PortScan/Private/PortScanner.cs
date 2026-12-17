@@ -1,6 +1,6 @@
 using System.Net.Sockets;
 
-namespace IsaTool.App.Features.PortScan;
+namespace ScopeZero.App.Features.PortScan;
 
 /// <summary>Parses port specifications and performs bounded concurrent TCP connect scans.</summary>
 internal sealed class PortScanner : IPortScanner

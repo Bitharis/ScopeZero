@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Formats flows as a compact list.</summary>
 internal sealed class FlowListRenderer : IResultRenderer<IReadOnlyList<CapturedFlow>>

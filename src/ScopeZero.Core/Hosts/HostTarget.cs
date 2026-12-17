@@ -1,4 +1,4 @@
-namespace IsaTool.Core.Hosts;
+namespace ScopeZero.Core.Hosts;
 
 /// <summary>Parses "host", "host:port", "[v6]:port" and URL inputs.</summary>
 public static class HostTarget

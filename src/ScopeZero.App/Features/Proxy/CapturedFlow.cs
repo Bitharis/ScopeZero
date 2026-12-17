@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Represents one HTTP transaction captured by the proxy.</summary>
 public sealed class CapturedFlow

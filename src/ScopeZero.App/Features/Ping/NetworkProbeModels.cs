@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 
-namespace IsaTool.App.Features.Ping;
+namespace ScopeZero.App.Features.Ping;
 
 /// <summary>Represents one ICMP echo response.</summary>
 public sealed record PingReply(int Sequence, IPStatus Status, IPAddress? Address, long RoundTripMs);

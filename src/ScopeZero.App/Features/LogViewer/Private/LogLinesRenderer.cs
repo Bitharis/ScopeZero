@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.LogViewer;
+namespace ScopeZero.App.Features.LogViewer;
 
 internal sealed class LogLinesRenderer : IResultRenderer<IEnumerable<string>>
 {

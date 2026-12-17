@@ -3,7 +3,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal sealed class StartTlsUpgrader(IEnumerable<IStartTlsProtocol> protocols, ITlsReporter tls) : IStartTlsUpgrader
 {

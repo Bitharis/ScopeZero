@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Plugins;
+namespace ScopeZero.App.Features.Plugins;
 
 /// <summary>Provides the interactive interface for reviewing and enabling plugins.</summary>
 public sealed class PluginsView : FeatureView

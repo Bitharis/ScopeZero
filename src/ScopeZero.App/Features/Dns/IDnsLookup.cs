@@ -1,6 +1,6 @@
 using DnsClient;
 
-namespace IsaTool.App.Features.Dns;
+namespace ScopeZero.App.Features.Dns;
 
 /// <summary>Queries DNS records and formats answers for display.</summary>
 public interface IDnsLookup

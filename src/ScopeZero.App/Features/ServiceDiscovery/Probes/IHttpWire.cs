@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Minimal HTTP request/response handling for service identification.</summary>
 public interface IHttpWire

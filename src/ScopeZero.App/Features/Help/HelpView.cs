@@ -1,12 +1,12 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Help;
+namespace ScopeZero.App.Features.Help;
 
 /// <summary>Displays application navigation and feature help.</summary>
 public sealed class HelpView : FeatureView
 {
     private const string HelpText = """
-        ISATOOL HELP
+        SCOPEZERO HELP
 
         NAVIGATION
           Up/Down       Choose a tool in the left list
@@ -44,7 +44,7 @@ public sealed class HelpView : FeatureView
           Intercepting proxy  Listens on 127.0.0.1 only. Point a client at it
                             (HTTPS_PROXY=http://127.0.0.1:8888). For HTTPS, install the
                             generated CA ("CA info / install help" shows commands); its
-                            name is "IsaTool Debug Proxy CA - REMOVE WHEN DONE". Enter a
+                            name is "ScopeZero Debug Proxy CA - REMOVE WHEN DONE". Enter a
                             flow number and press "Show flow" for headers and decoded
                             body. HTTP/1.1 only; no WebSocket or streaming. Pinned apps
                             reject the certificate. Remove the CA when done.

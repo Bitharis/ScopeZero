@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.HealthMonitor;
+namespace ScopeZero.App.Features.HealthMonitor;
 
 /// <summary>Executes single and recurring HTTP health checks.</summary>
 public interface IHealthChecker

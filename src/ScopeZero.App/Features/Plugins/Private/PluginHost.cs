@@ -3,10 +3,10 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
-using IsaTool.Core.Settings;
-using IsaTool.Plugins;
+using ScopeZero.Core.Settings;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Plugins;
+namespace ScopeZero.App.Features.Plugins;
 
 /// <summary>
 /// Loads plugins from &lt;dir&gt;/&lt;Name&gt;/&lt;Name&gt;.dll, but only folders whose content hash was approved by the user.
@@ -16,7 +16,7 @@ internal sealed class PluginHost : IPluginHost
 {
     private const int MaxErrors = 3;
     private const string AllowListName = "allowed-plugins";
-    private const string ContractAssembly = "IsaTool.Plugins.Abstractions";
+    private const string ContractAssembly = "ScopeZero.Plugins.Abstractions";
 
     private readonly string _directory;
     private readonly SettingsStore _store;
@@ -238,7 +238,7 @@ internal sealed class PluginHost : IPluginHost
             if (info.LoadedSha256 is not null && info.LoadedSha256 != info.Sha256)
             {
                 info.Status = PluginStatus.Failed;
-                info.Error = "Files changed after this plugin was loaded; restart IsaTool to load the new version.";
+                info.Error = "Files changed after this plugin was loaded; restart ScopeZero to load the new version.";
                 foreach (var i in info.Instances)
                 {
                     i.Disabled = true;
@@ -292,11 +292,11 @@ internal sealed class PluginHost : IPluginHost
 
         var wanted = typeof(IPlugin).Assembly.GetName().Version!.Major;
         var referenced = assembly.GetReferencedAssemblies().FirstOrDefault(a => a.Name == ContractAssembly)
-                         ?? throw new InvalidOperationException("Plugin does not reference the IsaTool contracts assembly.");
+                         ?? throw new InvalidOperationException("Plugin does not reference the ScopeZero contracts assembly.");
         if (referenced.Version?.Major != wanted)
         {
             throw new InvalidOperationException(
-                $"Plugin was built for contract v{referenced.Version?.Major}, this IsaTool expects v{wanted}.");
+                $"Plugin was built for contract v{referenced.Version?.Major}, this ScopeZero expects v{wanted}.");
         }
 
         Type[] types;

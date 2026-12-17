@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Contains the response data collected by an HTTP probe.</summary>
 public sealed record HttpProbeResult(

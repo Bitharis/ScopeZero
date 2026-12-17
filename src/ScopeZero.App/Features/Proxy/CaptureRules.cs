@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Comma/space separated host patterns; '*' is a wildcard, so "*.example.com" does not match "example.com".</summary>
 public sealed class HostMatcher

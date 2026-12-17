@@ -1,15 +1,15 @@
 using System.Text.Json;
 
-namespace IsaTool.Core.Settings;
+namespace ScopeZero.Core.Settings;
 
 /// <summary>Persists named settings objects as JSON files in a directory.</summary>
 public sealed class SettingsStore(string directory)
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
-    /// <summary>Gets the default per-user directory for IsaTool settings.</summary>
+    /// <summary>Gets the default per-user directory for ScopeZero settings.</summary>
     public static string DefaultDirectory => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "IsaTool");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScopeZero");
 
     /// <summary>Loads a named settings object, returning a new instance when no valid file exists.</summary>
     public T Load<T>(string name) where T : new()

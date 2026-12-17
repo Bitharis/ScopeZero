@@ -1,11 +1,11 @@
 using System.Text.Json;
-using IsaTool.Core.Settings;
+using ScopeZero.Core.Settings;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Attribute = Terminal.Gui.Drawing.Attribute;
 
-namespace IsaTool.App.Shell;
+namespace ScopeZero.App.Shell;
 
 /// <summary>Available application color themes.</summary>
 public enum AppTheme

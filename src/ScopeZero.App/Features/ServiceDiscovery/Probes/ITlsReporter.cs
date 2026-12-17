@@ -1,6 +1,6 @@
 using System.Net.Security;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Formats negotiated TLS information for probe output.</summary>
 public interface ITlsReporter

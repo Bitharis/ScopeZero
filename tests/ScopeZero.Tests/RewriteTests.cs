@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using IsaTool.App.Features.Proxy;
-using IsaTool.Plugins;
+using ScopeZero.App.Features.Proxy;
+using ScopeZero.Plugins;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests proxy rewrite-rule parsing and execution behavior.</summary>
 public sealed class RewriteTests : IDisposable

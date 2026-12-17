@@ -1,4 +1,4 @@
-namespace IsaTool.Plugins;
+namespace ScopeZero.Plugins;
 
 /// <summary>Header list helpers shared by <see cref="MutableRequest"/> and <see cref="MutableResponse"/>.</summary>
 public static class HeaderList

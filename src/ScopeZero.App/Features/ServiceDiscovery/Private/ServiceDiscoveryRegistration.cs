@@ -1,7 +1,7 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal static class ServiceDiscoveryRegistration
 {

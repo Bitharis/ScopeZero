@@ -1,8 +1,8 @@
-namespace IsaTool.Plugins;
+namespace ScopeZero.Plugins;
 
 /// <summary>
 /// Base contract. A plugin class needs a public parameterless constructor and implements this plus
-/// one or more hook interfaces. Plugins run with the full rights of the IsaTool process.
+/// one or more hook interfaces. Plugins run with the full rights of the ScopeZero process.
 /// </summary>
 public interface IPlugin
 {

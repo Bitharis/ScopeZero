@@ -1,7 +1,7 @@
-using IsaTool.App.Shell;
-using IsaTool.Core.Hosts;
+using ScopeZero.App.Shell;
+using ScopeZero.Core.Hosts;
 
-namespace IsaTool.App.Features.Tls;
+namespace ScopeZero.App.Features.Tls;
 
 /// <summary>Provides the interactive interface for inspecting TLS certificates.</summary>
 public sealed class TlsView : FeatureView

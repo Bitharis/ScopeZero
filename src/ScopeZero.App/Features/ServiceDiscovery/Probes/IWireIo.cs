@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Bounded line- and reply-oriented text I/O shared by the protocol probes.</summary>
 public interface IWireIo

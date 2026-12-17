@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Scans ports for recognizable network services.</summary>
 public interface IServiceDiscovery

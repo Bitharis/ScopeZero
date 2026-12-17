@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
-using IsaTool.App.Features.Http;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Features.Tls;
-using IsaTool.Core.Hosts;
+using ScopeZero.App.Features.Http;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Features.Tls;
+using ScopeZero.Core.Hosts;
 
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Validates assessment scope and runs its network checks.</summary>
 internal sealed class AssessmentService(IPortScanner ports, ITlsInspector tls, IHttpProbeService http) : IAssessmentService

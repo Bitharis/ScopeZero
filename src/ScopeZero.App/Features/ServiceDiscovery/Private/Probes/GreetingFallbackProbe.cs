@@ -1,6 +1,6 @@
 using System.Net.Sockets;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Detects SMTP/FTP servers whose banner was not recognized but which greet with a 220 reply.</summary>
 internal sealed class GreetingFallbackProbe(IWireIo wire, IStartTlsUpgrader upgrader) : IFallbackProbe
@@ -21,7 +21,7 @@ internal sealed class GreetingFallbackProbe(IWireIo wire, IStartTlsUpgrader upgr
                 var greeting = await wire.ReadReplyAsync(stream, "220", limit.Token).ConfigureAwait(false);
                 if (!greeting.StartsWith("220", StringComparison.Ordinal)) continue;
                 var expected = protocol == "SMTP" ? "250" : "215";
-                await wire.WriteAsync(stream, protocol == "SMTP" ? "EHLO isatool.invalid\r\n" : "SYST\r\n", limit.Token).ConfigureAwait(false);
+                await wire.WriteAsync(stream, protocol == "SMTP" ? "EHLO scopezero.invalid\r\n" : "SYST\r\n", limit.Token).ConfigureAwait(false);
                 var reply = await wire.ReadReplyAsync(stream, expected, limit.Token).ConfigureAwait(false);
                 if (!reply.StartsWith(expected, StringComparison.Ordinal)) continue;
                 var upgrade = await upgrader.UpgradeAsync(stream, target.Address, protocol, null, details, target.Timeout, ct).ConfigureAwait(false);

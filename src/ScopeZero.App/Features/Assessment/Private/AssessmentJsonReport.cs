@@ -1,7 +1,7 @@
 using System.Text.Json;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 internal sealed class AssessmentJsonReport : IReportRenderer<AssessmentRun>
 {

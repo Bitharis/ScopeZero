@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Connects to one TCP port and identifies the service behind it.</summary>
 public interface ITcpServiceProber

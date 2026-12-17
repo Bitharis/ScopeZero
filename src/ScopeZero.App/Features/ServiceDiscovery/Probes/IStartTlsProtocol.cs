@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Strategy that asks a specific plaintext protocol to switch to TLS.</summary>
 public interface IStartTlsProtocol

@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.PortScan;
+namespace ScopeZero.App.Features.PortScan;
 
 /// <summary>Parses port specifications and performs bounded concurrent TCP connect scans.</summary>
 public interface IPortScanner

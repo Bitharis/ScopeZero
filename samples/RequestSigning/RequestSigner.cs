@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
 namespace RequestSigning;
 
 /// <summary>
 /// Example request hook: adds "X-Signature: sha256=HMAC(key, METHOD \n path+query \n sha256(body))".
-/// Needs ISATOOL_SIGNING_KEY; ISATOOL_SIGNING_HOST optionally limits it to one host.
+/// Needs SCOPEZERO_SIGNING_KEY; SCOPEZERO_SIGNING_HOST optionally limits it to one host.
 /// </summary>
 public sealed class RequestSigner : IRequestHook
 {
@@ -14,18 +14,18 @@ public sealed class RequestSigner : IRequestHook
     public string Name => "Request signer";
 
     /// <summary>Gets a description of the signature behavior.</summary>
-    public string Description => "Adds an HMAC-SHA256 X-Signature header (key from ISATOOL_SIGNING_KEY).";
+    public string Description => "Adds an HMAC-SHA256 X-Signature header (key from SCOPEZERO_SIGNING_KEY).";
 
     /// <summary>Adds a request signature when the configured environment variables allow it.</summary>
     public RequestOutcome OnRequest(MutableRequest request)
     {
-        var key = Environment.GetEnvironmentVariable("ISATOOL_SIGNING_KEY");
+        var key = Environment.GetEnvironmentVariable("SCOPEZERO_SIGNING_KEY");
         if (string.IsNullOrEmpty(key))
         {
             return RequestOutcome.Continue;
         }
 
-        var host = Environment.GetEnvironmentVariable("ISATOOL_SIGNING_HOST");
+        var host = Environment.GetEnvironmentVariable("SCOPEZERO_SIGNING_HOST");
         if (!string.IsNullOrEmpty(host) && !request.Uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase))
         {
             return RequestOutcome.Continue;

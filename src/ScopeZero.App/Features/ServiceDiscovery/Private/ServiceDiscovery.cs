@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Scans ports in parallel, delegating each port to the TCP and UDP probers.</summary>
 internal sealed class ServiceDiscovery(ITcpServiceProber tcp, IUdpServiceProber udp) : IServiceDiscovery

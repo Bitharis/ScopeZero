@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Provides the interactive interface for sending HTTP requests.</summary>
 public sealed class HttpView : FeatureView

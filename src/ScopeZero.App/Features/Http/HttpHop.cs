@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Represents one HTTP response in a request or redirect chain.</summary>
 public sealed record HttpHop(

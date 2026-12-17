@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.SystemMonitor;
+namespace ScopeZero.App.Features.SystemMonitor;
 
 /// <summary>Provides the interactive interface for process monitoring.</summary>
 public sealed class SystemMonitorView : FeatureView

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Sends HTTP requests and captures redirects, headers, and a bounded response body.</summary>
 internal sealed class HttpProbeService : IHttpProbeService

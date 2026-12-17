@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Describes an HTTP request to send through the probe.</summary>
 public sealed record HttpProbeRequest(

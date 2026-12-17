@@ -1,6 +1,6 @@
 using System.Net.Sockets;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal sealed class RedisFallbackProbe(IWireIo wire) : IFallbackProbe
 {

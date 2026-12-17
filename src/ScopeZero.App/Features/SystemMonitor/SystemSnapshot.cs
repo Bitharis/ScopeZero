@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.SystemMonitor;
+namespace ScopeZero.App.Features.SystemMonitor;
 
 /// <summary>Represents process resource usage at one sampling instant.</summary>
 public sealed record ProcessRow(int Pid, string Name, long WorkingSetBytes, double CpuPercent, int Threads);

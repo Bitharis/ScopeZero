@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using IsaTool.Plugins;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Decodes displayable response bodies.</summary>
 public static class FlowFormatter

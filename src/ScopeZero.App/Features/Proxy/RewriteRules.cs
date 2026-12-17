@@ -2,11 +2,11 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using IsaTool.Core.Hosts;
-using IsaTool.Core.Settings;
-using IsaTool.Plugins;
+using ScopeZero.Core.Hosts;
+using ScopeZero.Core.Settings;
+using ScopeZero.Plugins;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Defines one named proxy rewrite rule.</summary>
 public sealed class ProxyRule
@@ -99,7 +99,7 @@ public sealed class RewriteRuleSet
 
     /// <summary>Sample rules file; every rule is commented out so loading it changes nothing.</summary>
     public const string SampleJson = """
-        // IsaTool proxy rewrite rules.
+        // ScopeZero proxy rewrite rules.
         //
         // Everything below is commented out. To use a rule, remove the leading "//" from
         // its lines and paste it inside the "rules" list (rules are separated by commas).
@@ -392,7 +392,7 @@ public sealed class RewriteRuleSet
         List<KeyValuePair<string, string>> headers =
         [
             new("Content-Type", action.ContentType ?? "text/plain; charset=utf-8"),
-            new("X-IsaTool-Mock", ruleName),
+            new("X-ScopeZero-Mock", ruleName),
         ];
         return new MutableResponse(status, ReasonFor(status), headers, body);
     }

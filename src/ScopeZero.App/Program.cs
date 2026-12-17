@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
-using IsaTool.App.Features.Plugins;
-using IsaTool.App.Shell;
+using ScopeZero.App.Features.Plugins;
+using ScopeZero.App.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.App;
 using Terminal.Gui.Input;
@@ -13,7 +13,7 @@ using IApplication app = Application.Create();
 app.Init();
 Action<Action> dispatch = action => app.Invoke(action);
 
-using Window window = new() { Title = "IsaTool - troubleshooting multi-tool (Ctrl+Q quits)" };
+using Window window = new() { Title = "ScopeZero - troubleshooting multi-tool (Ctrl+Q quits)" };
 var host = new FrameView { X = 23, Y = 0, Width = Dim.Fill(), Height = Dim.Fill() };
 var registrations = new ServiceCollection();
 var features = ServiceRegistration.AddServices(registrations, window, host, dispatch);

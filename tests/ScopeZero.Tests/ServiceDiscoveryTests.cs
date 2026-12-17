@@ -6,13 +6,13 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Features.ServiceDiscovery;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Features.ServiceDiscovery;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 public class ServiceDiscoveryTests
 {

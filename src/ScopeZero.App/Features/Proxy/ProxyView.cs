@@ -1,8 +1,8 @@
-using IsaTool.App.Features.Plugins;
-using IsaTool.App.Shell;
-using IsaTool.Core.Settings;
+using ScopeZero.App.Features.Plugins;
+using ScopeZero.App.Shell;
+using ScopeZero.Core.Settings;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Contains persisted proxy capture and view filter settings.</summary>
 public sealed class ProxySettings

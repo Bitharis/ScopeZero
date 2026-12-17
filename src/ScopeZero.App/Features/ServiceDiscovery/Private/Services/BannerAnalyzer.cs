@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 internal sealed class BannerAnalyzer : IBannerAnalyzer
 {

@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.PortScan;
+namespace ScopeZero.App.Features.PortScan;
 
 /// <summary>Provides the interactive interface for TCP port scanning.</summary>
 public sealed class PortScanView : FeatureView

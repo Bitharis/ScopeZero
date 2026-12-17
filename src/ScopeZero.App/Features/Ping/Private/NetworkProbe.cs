@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 
-namespace IsaTool.App.Features.Ping;
+namespace ScopeZero.App.Features.Ping;
 
 /// <summary>Runs ICMP ping and TTL-based traceroute probes.</summary>
 internal sealed class NetworkProbe : INetworkProbe

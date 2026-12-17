@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Strategy that identifies a TCP service from scratch when its banner was not recognized. Tried in registration order.</summary>
 public interface IFallbackProbe

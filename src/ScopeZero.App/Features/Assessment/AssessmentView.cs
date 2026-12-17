@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Provides the interactive interface for authorized security assessments.</summary>
 public sealed class AssessmentView : FeatureView
@@ -20,7 +20,7 @@ public sealed class AssessmentView : FeatureView
         var targets = AddField("Hosts / URLs", "https://example.com", 16);
         var ports = AddField("TCP ports", "", 16);
         var approval = AddField("Authorization", "", 16);
-        var reportPath = AddField("Report file", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "isatool-assessment"), 16);
+        var reportPath = AddField("Report file", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "scopezero-assessment"), 16);
 
         bool TryDefinition(out AssessmentDefinition definition)
         {

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 internal static class FindingText
 {

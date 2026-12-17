@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests splash-screen rendering and opt-out behavior.</summary>
 public class SplashTests

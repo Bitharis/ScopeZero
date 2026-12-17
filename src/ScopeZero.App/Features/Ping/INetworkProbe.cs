@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Ping;
+namespace ScopeZero.App.Features.Ping;
 
 /// <summary>Runs ICMP ping and TTL-based traceroute probes.</summary>
 public interface INetworkProbe

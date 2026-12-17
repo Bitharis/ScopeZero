@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>NATS announces TLS support in its INFO banner and upgrades without a command.</summary>
 internal sealed class NatsStartTls(IBannerAnalyzer banners) : IStartTlsProtocol

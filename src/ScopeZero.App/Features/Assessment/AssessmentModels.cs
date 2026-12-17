@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Defines the authorized targets and ports for an assessment.</summary>
 public sealed class AssessmentDefinition

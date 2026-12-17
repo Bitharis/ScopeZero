@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace IsaTool.App.Features.Decoders;
+namespace ScopeZero.App.Features.Decoders;
 
 /// <summary>Contains the decoded portions and expiration state of a JWT.</summary>
 public sealed record JwtDecoded(string Header, string Payload, string Signature, DateTimeOffset? Expires, bool? Expired);

@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Tls;
+namespace ScopeZero.App.Features.Tls;
 
 internal sealed class TlsInspectionRenderer : IResultRenderer<TlsInspection>
 {

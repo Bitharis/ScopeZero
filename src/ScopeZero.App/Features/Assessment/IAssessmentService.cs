@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Assessment;
+namespace ScopeZero.App.Features.Assessment;
 
 /// <summary>Validates and runs assessments, and compares their results.</summary>
 public interface IAssessmentService

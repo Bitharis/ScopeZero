@@ -1,8 +1,8 @@
 using System.Net;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Shell;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.ServiceDiscovery;
+namespace ScopeZero.App.Features.ServiceDiscovery;
 
 /// <summary>Provides an interface for identifying services on TCP and UDP ports.</summary>
 public sealed class ServiceDiscoveryView : FeatureView

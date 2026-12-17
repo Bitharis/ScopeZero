@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
-using IsaTool.App.Features.Assessment;
-using IsaTool.App.Features.Http;
-using IsaTool.App.Features.PortScan;
-using IsaTool.App.Features.Tls;
+using ScopeZero.App.Features.Assessment;
+using ScopeZero.App.Features.Http;
+using ScopeZero.App.Features.PortScan;
+using ScopeZero.App.Features.Tls;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests assessment validation, execution, persistence, and comparison behavior.</summary>
 public sealed class AssessmentTests : IDisposable

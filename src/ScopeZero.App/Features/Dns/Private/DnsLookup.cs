@@ -1,7 +1,7 @@
 using DnsClient;
 using DnsClient.Protocol;
 
-namespace IsaTool.App.Features.Dns;
+namespace ScopeZero.App.Features.Dns;
 
 /// <summary>Queries DNS records and formats answers for display.</summary>
 internal sealed class DnsLookup : IDnsLookup

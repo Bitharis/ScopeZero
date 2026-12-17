@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.LogViewer;
+namespace ScopeZero.App.Features.LogViewer;
 
 /// <summary>Reads complete lines from log files that may be actively written.</summary>
 public interface ILogReader

@@ -3,7 +3,7 @@ using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
-namespace IsaTool.App.Shell;
+namespace ScopeZero.App.Shell;
 
 /// <summary>Base for feature screens: input rows, action buttons and a scrollable read-only output pane.</summary>
 public abstract class FeatureView : View

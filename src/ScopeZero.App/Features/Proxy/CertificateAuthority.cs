@@ -2,17 +2,17 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using IsaTool.Core.Settings;
+using ScopeZero.Core.Settings;
 
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 /// <summary>Local root CA used only by the debug proxy; names are deliberately obvious so it can be found and removed.</summary>
 public sealed class CertificateAuthority
 {
-    public const string CommonName = "IsaTool Debug Proxy CA - REMOVE WHEN DONE";
-    public const string FileBaseName = "isatool-debug-proxy-ca";
+    public const string CommonName = "ScopeZero Debug Proxy CA - REMOVE WHEN DONE";
+    public const string FileBaseName = "scopezero-debug-proxy-ca";
 
-    private const string Subject = $"CN={CommonName}, OU=Local debug proxy - safe to delete, O=IsaTool";
+    private const string Subject = $"CN={CommonName}, OU=Local debug proxy - safe to delete, O=ScopeZero";
     private static readonly TimeSpan CaLifetime = TimeSpan.FromDays(365);
     private static readonly TimeSpan LeafLifetime = TimeSpan.FromDays(7);
 
@@ -90,7 +90,7 @@ public sealed class CertificateAuthority
                                    sudo update-ca-certificates --fresh
           RHEL/Fedora:             sudo rm /etc/pki/ca-trust/source/anchors/{FileBaseName}.crt
                                    sudo update-ca-trust
-          Then use "Delete CA files" in IsaTool to remove the private key.
+          Then use "Delete CA files" in ScopeZero to remove the private key.
         """;
 
     private static CertificateAuthority Create(string directory)
@@ -141,7 +141,7 @@ public sealed class CertificateAuthority
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var cn = host.Length <= 60 ? host : host[..60];
-        var request = new CertificateRequest($"CN={cn}, O=IsaTool Debug Proxy (generated)", key, HashAlgorithmName.SHA256);
+        var request = new CertificateRequest($"CN={cn}, O=ScopeZero Debug Proxy (generated)", key, HashAlgorithmName.SHA256);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(

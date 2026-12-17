@@ -2,16 +2,16 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
-using IsaTool.App.Features.Plugins;
-using IsaTool.App.Features.Proxy;
-using IsaTool.Plugins;
+using ScopeZero.App.Features.Plugins;
+using ScopeZero.App.Features.Proxy;
+using ScopeZero.Plugins;
 
-namespace IsaTool.Tests;
+namespace ScopeZero.Tests;
 
 /// <summary>Tests plugin approval, loading, and proxy integration behavior.</summary>
 public sealed class PluginTests : IDisposable
 {
-    private const string KeyVar = "ISATOOL_SIGNING_KEY";
+    private const string KeyVar = "SCOPEZERO_SIGNING_KEY";
     private readonly string _dir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
     public void Dispose()

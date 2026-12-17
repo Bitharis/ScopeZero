@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Tls;
+namespace ScopeZero.App.Features.Tls;
 
 /// <summary>Contains displayed TLS certificate information.</summary>
 public sealed record TlsCertInfo(

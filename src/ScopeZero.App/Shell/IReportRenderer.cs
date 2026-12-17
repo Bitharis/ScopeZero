@@ -1,4 +1,4 @@
-namespace IsaTool.App.Shell;
+namespace ScopeZero.App.Shell;
 
 /// <summary>Renders a result model into a file format suitable for export.</summary>
 public interface IReportRenderer<in T>

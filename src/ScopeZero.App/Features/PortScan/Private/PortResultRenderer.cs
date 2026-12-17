@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.PortScan;
+namespace ScopeZero.App.Features.PortScan;
 
 internal sealed class PortResultRenderer : IResultRenderer<PortResult>
 {

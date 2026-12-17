@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Decoders;
+namespace ScopeZero.App.Features.Decoders;
 
 /// <summary>Provides interactive JSON, JWT, and Base64 decoding tools.</summary>
 public sealed class DecodersView : FeatureView

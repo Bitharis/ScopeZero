@@ -1,7 +1,7 @@
 using System.Text;
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.Dns;
+namespace ScopeZero.App.Features.Dns;
 
 internal sealed class DnsLookupResultRenderer : IResultRenderer<DnsLookupResult>
 {

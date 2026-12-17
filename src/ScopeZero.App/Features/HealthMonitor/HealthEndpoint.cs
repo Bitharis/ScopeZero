@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.HealthMonitor;
+namespace ScopeZero.App.Features.HealthMonitor;
 
 /// <summary>Represents the result of one health endpoint check.</summary>
 public sealed record HealthCheckResult(DateTime At, bool Healthy, int? StatusCode, TimeSpan Elapsed, string? Error);

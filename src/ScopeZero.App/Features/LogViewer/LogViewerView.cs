@@ -1,6 +1,6 @@
-using IsaTool.App.Shell;
+using ScopeZero.App.Shell;
 
-namespace IsaTool.App.Features.LogViewer;
+namespace ScopeZero.App.Features.LogViewer;
 
 /// <summary>Provides the interactive interface for viewing and following log files.</summary>
 public sealed class LogViewerView : FeatureView

@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Http;
+namespace ScopeZero.App.Features.Http;
 
 /// <summary>Sends HTTP requests and captures redirects, headers, and a bounded response body.</summary>
 public interface IHttpProbeService

@@ -1,4 +1,4 @@
-namespace IsaTool.App.Features.Proxy;
+namespace ScopeZero.App.Features.Proxy;
 
 internal sealed class ProxyServerFactory : IProxyServerFactory
 {
