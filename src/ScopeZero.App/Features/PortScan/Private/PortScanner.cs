@@ -1,8 +1,9 @@
-using System.Net.Sockets;
+using System.Net;
+using System.Threading.Channels;
 
 namespace ScopeZero.App.Features.PortScan;
 
-/// <summary>Parses port specifications and performs bounded concurrent TCP connect scans.</summary>
+/// <summary>Parses port specifications and performs adaptive TCP connect scans.</summary>
 internal sealed class PortScanner : IPortScanner
 {
     /// <summary>Parses comma- or space-separated ports and port ranges.</summary>
@@ -37,47 +38,115 @@ internal sealed class PortScanner : IPortScanner
         return [.. ports];
     }
 
-    /// <summary>Scans ports concurrently and returns results ordered by port.</summary>
+    /// <summary>Scans ports with adaptive timing and returns results ordered by port.</summary>
     public async Task<IReadOnlyList<PortResult>> ScanAsync(
-        string host, IReadOnlyList<int> ports, TimeSpan timeout, int concurrency,
+        string host, IReadOnlyList<int> ports, PortScanOptions options,
         IProgress<PortResult>? progress = null, CancellationToken ct = default)
     {
-        var results = new List<PortResult>();
-        await Parallel.ForEachAsync(ports,
-            new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(concurrency, 1, 1000), CancellationToken = ct },
-            async (port, token) =>
-            {
-                var result = await ProbeAsync(host, port, timeout, token).ConfigureAwait(false);
-                lock (results)
-                {
-                    results.Add(result);
-                }
+        ArgumentNullException.ThrowIfNull(ports);
+        ArgumentNullException.ThrowIfNull(options);
+        options.Timing.Validate();
+        if (ports.Any(p => p is < 1 or > 65535))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ports));
+        }
 
-                progress?.Report(result);
-            }).ConfigureAwait(false);
+        var address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
+        var timing = new AdaptiveTiming(options.Timing);
+        var pacer = new ScanPacer(options.Timing.ScanDelay, options.Timing.MaxJitter, options.Timing.MaxRate);
+        var order = ports.Distinct().ToArray();
+        if (options.RandomizeOrder)
+        {
+            Random.Shared.Shuffle(order);
+        }
 
-        return [.. results.OrderBy(r => r.Port)];
-    }
-
-    /// <summary>Attempts a TCP connection to one port.</summary>
-    public async Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
-    {
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
+        var fresh = new Queue<int>(order);
+        var retries = new Queue<(int Port, int Attempt)>();
+        var replies = Channel.CreateUnbounded<Attempt>(new UnboundedChannelOptions { SingleReader = true });
+        var results = new List<PortResult>(order.Length);
+        var running = 0;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
-            using var client = new TcpClient();
-            await client.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
-            return new PortResult(port, true, sw.Elapsed);
+            while (fresh.Count > 0 || retries.Count > 0 || running > 0)
+            {
+                while (running < timing.Window && (retries.Count > 0 || fresh.Count > 0))
+                {
+                    await pacer.WaitAsync(ct).ConfigureAwait(false);
+                    var (port, attempt) = retries.Count > 0 ? retries.Dequeue() : (fresh.Dequeue(), 0);
+                    running++;
+                    _ = SendAsync(address, port, attempt, timing.Timeout, replies.Writer, stop.Token);
+                }
+
+                var reply = await replies.Reader.ReadAsync(ct).ConfigureAwait(false);
+                running--;
+                if (reply.State is { } state)
+                {
+                    // Unreachable and access-denied errors may come from a router or the local firewall,
+                    // so only replies from the target itself feed the round-trip estimate.
+                    if (state != PortState.Filtered)
+                    {
+                        timing.OnReply(reply.Elapsed, reply.Number);
+                    }
+
+                    Complete(new PortResult(reply.Port, state, reply.Elapsed, reply.Number + 1));
+                }
+                else if (reply.Number < timing.AllowedRetries)
+                {
+                    retries.Enqueue((reply.Port, reply.Number + 1));
+                }
+                else
+                {
+                    Complete(new PortResult(reply.Port, PortState.Filtered, reply.Elapsed, reply.Number + 1));
+                }
+            }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        finally
         {
-            throw;
+            await stop.CancelAsync().ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is SocketException or OperationCanceledException)
+
+        return [.. results.OrderBy(r => r.Port)];
+
+        void Complete(PortResult result)
         {
-            return new PortResult(port, false, sw.Elapsed);
+            results.Add(result);
+            progress?.Report(result);
         }
     }
+
+    /// <summary>Probes one port, retrying once within <paramref name="timeout"/> if there is no answer.</summary>
+    public async Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
+    {
+        var address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
+        var perAttempt = timeout / 2;
+        var elapsed = TimeSpan.Zero;
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            var (state, took) = await TcpConnect.AttemptAsync(address, port, perAttempt, ct).ConfigureAwait(false);
+            elapsed += took;
+            if (state is { } known)
+            {
+                return new PortResult(port, known, elapsed, attempt);
+            }
+        }
+
+        return new PortResult(port, PortState.Filtered, elapsed, 2);
+    }
+
+    private static async Task SendAsync(
+        IPAddress address, int port, int attempt, TimeSpan timeout, ChannelWriter<Attempt> replies, CancellationToken ct)
+    {
+        try
+        {
+            var (state, elapsed) = await TcpConnect.AttemptAsync(address, port, timeout, ct).ConfigureAwait(false);
+            replies.TryWrite(new Attempt(port, attempt, state, elapsed));
+        }
+        catch (OperationCanceledException)
+        {
+            // The scan was stopped; nobody is reading replies any more.
+        }
+    }
+
+    private readonly record struct Attempt(int Port, int Number, PortState? State, TimeSpan Elapsed);
 }

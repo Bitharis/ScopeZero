@@ -11,6 +11,8 @@ internal sealed class TcpServiceProber(
         using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         connectTimeout.CancelAfter(timeout);
         using var client = new TcpClient(address.AddressFamily);
+        // Close with RST so probed ports do not accumulate TIME_WAIT entries.
+        client.LingerState = new LingerOption(true, 0);
         try
         {
             await client.ConnectAsync(address, port, connectTimeout.Token).ConfigureAwait(false);

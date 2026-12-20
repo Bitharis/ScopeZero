@@ -56,6 +56,7 @@ public class ServiceDiscoveryTests
         Assert.Equal(TimeSpan.FromSeconds(1), discovery.Timeout);
         Assert.True(discovery.HasProgress);
         Assert.True(discovery.Token.CanBeCanceled);
+        Assert.Equal(DiscoveryOptions.Default, discovery.Options);
     }
 
     private sealed class FakeDiscovery : IServiceDiscovery
@@ -67,9 +68,11 @@ public class ServiceDiscoveryTests
         public TimeSpan Timeout { get; private set; }
         public bool HasProgress { get; private set; }
         public CancellationToken Token { get; private set; }
+        public DiscoveryOptions? Options { get; private set; }
 
         public Task<ServiceSummary> ScanAsync(IPAddress address, IReadOnlyList<int> ports, string transport,
-            bool active, TimeSpan timeout, IProgress<ServiceResult>? progress = null, CancellationToken ct = default)
+            bool active, TimeSpan timeout, IProgress<ServiceResult>? progress = null, CancellationToken ct = default,
+            DiscoveryOptions? options = null)
         {
             Address = address;
             Ports = ports;
@@ -78,6 +81,7 @@ public class ServiceDiscoveryTests
             Timeout = timeout;
             HasProgress = progress is not null;
             Token = ct;
+            Options = options;
             return Task.FromResult(new ServiceSummary(0, 0));
         }
     }
