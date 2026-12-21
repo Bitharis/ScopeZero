@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Threading.Channels;
 
 namespace ScopeZero.App.Features.PortScan;
@@ -118,7 +119,17 @@ internal sealed class PortScanner : IPortScanner
     /// <summary>Probes one port, retrying once within <paramref name="timeout"/> if there is no answer.</summary>
     public async Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
     {
-        var address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
+        IPAddress address;
+        try
+        {
+            address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
+        }
+        catch (SocketException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return new PortResult(port, PortState.Filtered, TimeSpan.Zero, 0);
+        }
+
         var perAttempt = timeout / 2;
         var elapsed = TimeSpan.Zero;
         for (var attempt = 1; attempt <= 2; attempt++)
