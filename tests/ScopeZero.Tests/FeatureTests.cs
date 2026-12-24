@@ -329,6 +329,36 @@ public class FeatureTests
     }
 
     [Fact]
+    public async Task PortScan_ReportsReplyBeforeNextPacedProbeStarts()
+    {
+        var closed = FreePort();
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var open = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var timing = TimingProfile.Normal with { ScanDelay = TimeSpan.FromSeconds(1) };
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan? firstReported = null;
+        var progress = new SyncProgress(r =>
+        {
+            if (r.Port == closed)
+            {
+                firstReported = clock.Elapsed;
+            }
+        });
+        var accepted = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            return clock.Elapsed;
+        });
+
+        await _ports.ScanAsync("127.0.0.1", [closed, open], new PortScanOptions(timing, RandomizeOrder: false), progress);
+
+        Assert.NotNull(firstReported);
+        var secondStarted = await accepted;
+        Assert.True(firstReported < secondStarted - TimeSpan.FromMilliseconds(500), $"Reported at {firstReported}, second probe accepted at {secondStarted}");
+    }
+
+    [Fact]
     public void AdaptiveTiming_DerivesTimeoutFromRoundTripTimes()
     {
         var timing = new AdaptiveTiming(TimingProfile.Normal);
@@ -586,6 +616,11 @@ public class FeatureTests
         using var l = new TcpListener(IPAddress.Loopback, 0);
         l.Start();
         return ((IPEndPoint)l.LocalEndpoint).Port;
+    }
+
+    private sealed class SyncProgress(Action<PortResult> report) : IProgress<PortResult>
+    {
+        public void Report(PortResult value) => report(value);
     }
 
     private sealed class Sample

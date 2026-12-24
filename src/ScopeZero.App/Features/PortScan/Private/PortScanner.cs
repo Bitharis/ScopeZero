@@ -8,10 +8,10 @@ namespace ScopeZero.App.Features.PortScan;
 internal sealed class PortScanner : IPortScanner
 {
     /// <summary>Parses comma- or space-separated ports and port ranges.</summary>
-    public IReadOnlyList<int> ParsePorts(string spec)
+    public IReadOnlyList<int> ParsePorts(string portRangeString)
     {
         var ports = new SortedSet<int>();
-        foreach (var part in spec.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in portRangeString.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var dash = part.IndexOf('-', StringComparison.Ordinal);
             if (dash > 0 && int.TryParse(part[..dash], out var from) && int.TryParse(part[(dash + 1)..], out var to))
@@ -41,69 +41,81 @@ internal sealed class PortScanner : IPortScanner
 
     /// <summary>Scans ports with adaptive timing and returns results ordered by port.</summary>
     public async Task<IReadOnlyList<PortResult>> ScanAsync(
-        string host, IReadOnlyList<int> ports, PortScanOptions options,
-        IProgress<PortResult>? progress = null, CancellationToken ct = default)
+        string host,
+        IReadOnlyList<int> ports,
+        PortScanOptions options,
+        IProgress<PortResult>? progress = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(ports);
         ArgumentNullException.ThrowIfNull(options);
         options.Timing.Validate();
-        if (ports.Any(p => p is < 1 or > 65535))
-        {
-            throw new ArgumentOutOfRangeException(nameof(ports));
-        }
+        ValidatePortRangeInput(ports);
 
-        var address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
-        var timing = new AdaptiveTiming(options.Timing);
-        var pacer = new ScanPacer(options.Timing.ScanDelay, options.Timing.MaxJitter, options.Timing.MaxRate);
-        var order = ports.Distinct().ToArray();
+        IPAddress address = await TcpConnect.ResolveAsync(host, ct).ConfigureAwait(false);
+        AdaptiveTiming timing = new AdaptiveTiming(options.Timing);
+        ScanPacer pacer = new ScanPacer(options.Timing.ScanDelay, options.Timing.MaxJitter, options.Timing.MaxRate);
+        int[] portsArrayUnSorted = ports.Distinct().ToArray();
         if (options.RandomizeOrder)
         {
-            Random.Shared.Shuffle(order);
+            Random.Shared.Shuffle(portsArrayUnSorted);
         }
 
-        var fresh = new Queue<int>(order);
-        var retries = new Queue<(int Port, int Attempt)>();
-        var replies = Channel.CreateUnbounded<Attempt>(new UnboundedChannelOptions { SingleReader = true });
-        var results = new List<PortResult>(order.Length);
-        var running = 0;
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Queue<int> portsRangeQueue = new Queue<int>(portsArrayUnSorted);
+        Queue<(int Port, int Attempt)> retries = new Queue<(int Port, int Attempt)>();
+        Channel<Attempt> replies = Channel.CreateUnbounded<Attempt>(new UnboundedChannelOptions { SingleReader = true });
+        List<PortResult> results = new List<PortResult>(portsArrayUnSorted.Length);
+        int running = 0;
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        // A pending pacing wait already holds a reserved time slot, and a pending reply wait must not be
+        // duplicated, so both are kept across iterations until they complete.
+        Task? pacing = null;
+        Task<bool>? replyReady = null;
         try
         {
-            while (fresh.Count > 0 || retries.Count > 0 || running > 0)
+            while (portsRangeQueue.Count > 0 || retries.Count > 0 || running > 0)
             {
-                while (running < timing.Window && (retries.Count > 0 || fresh.Count > 0))
+                while (replies.Reader.TryRead(out var reply))
                 {
-                    await pacer.WaitAsync(ct).ConfigureAwait(false);
-                    var (port, attempt) = retries.Count > 0 ? retries.Dequeue() : (fresh.Dequeue(), 0);
-                    running++;
-                    _ = SendAsync(address, port, attempt, timing.Timeout, replies.Writer, stop.Token);
+                    running--;
+                    HandleReply(reply);
                 }
 
-                var reply = await replies.Reader.ReadAsync(ct).ConfigureAwait(false);
-                running--;
-                if (reply.State is { } state)
+                bool canLaunch = running < timing.Window && (retries.Count > 0 || portsRangeQueue.Count > 0);
+                if (canLaunch)
                 {
-                    if (state == PortState.ResourceExhaustion)
+                    pacing ??= pacer.WaitAsync(stop.Token);
+                    if (pacing.IsCompleted)
                     {
-                        throw new InvalidOperationException("Resource exhaustion encountered during port scan.");
+                        await pacing.ConfigureAwait(false);
+                        pacing = null;
+                        var (port, attempt) = retries.Count > 0 ? retries.Dequeue() : (portsRangeQueue.Dequeue(), 0);
+                        running++;
+                        _ = SendAsync(address, port, attempt, timing.Timeout, replies.Writer, stop.Token);
+                        continue;
                     }
-
-                    // Unreachable and access-denied errors may come from a router or the local firewall,
-                    // so only replies from the target itself feed the round-trip estimate.
-                    if (state != PortState.Filtered)
-                    {
-                        timing.OnReply(reply.Elapsed, reply.Number);
-                    }
-
-                    Complete(new PortResult(reply.Port, state, reply.Elapsed, reply.Number + 1));
                 }
-                else if (reply.Number < timing.AllowedRetries)
+
+                if (running == 0 && !canLaunch)
                 {
-                    retries.Enqueue((reply.Port, reply.Number + 1));
+                    continue;
+                }
+
+                replyReady ??= replies.Reader.WaitToReadAsync(stop.Token).AsTask();
+                if (canLaunch)
+                {
+                    await Task.WhenAny(pacing!, replyReady).ConfigureAwait(false);
                 }
                 else
                 {
-                    Complete(new PortResult(reply.Port, PortState.Filtered, reply.Elapsed, reply.Number + 1));
+                    await replyReady.ConfigureAwait(false);
+                }
+
+                if (replyReady.IsCompleted)
+                {
+                    await replyReady.ConfigureAwait(false);
+                    replyReady = null;
                 }
             }
         }
@@ -113,6 +125,34 @@ internal sealed class PortScanner : IPortScanner
         }
 
         return [.. results.OrderBy(r => r.Port)];
+
+        void HandleReply(Attempt reply)
+        {
+            if (reply.State is { } state)
+            {
+                if (state == PortState.ResourceExhaustion)
+                {
+                    throw new InvalidOperationException("Resource exhaustion encountered during port scan.");
+                }
+
+                // Unreachable and access-denied errors may come from a router or the local firewall,
+                // so only replies from the target itself feed the round-trip estimate.
+                if (state != PortState.Filtered)
+                {
+                    timing.OnReply(reply.Elapsed, reply.Number);
+                }
+
+                Complete(new PortResult(reply.Port, state, reply.Elapsed, reply.Number + 1));
+            }
+            else if (reply.Number < timing.AllowedRetries)
+            {
+                retries.Enqueue((reply.Port, reply.Number + 1));
+            }
+            else
+            {
+                Complete(new PortResult(reply.Port, PortState.Filtered, reply.Elapsed, reply.Number + 1));
+            }
+        }
 
         void Complete(PortResult result)
         {
@@ -148,6 +188,14 @@ internal sealed class PortScanner : IPortScanner
         }
 
         return new PortResult(port, PortState.Filtered, elapsed, 2);
+    }
+
+    private static void ValidatePortRangeInput(IReadOnlyList<int> ports)
+    {
+        if (ports.Any(p => p is < 1 or > 65535))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ports));
+        }
     }
 
     private static async Task SendAsync(
