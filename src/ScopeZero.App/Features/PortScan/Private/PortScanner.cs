@@ -83,6 +83,11 @@ internal sealed class PortScanner : IPortScanner
                 running--;
                 if (reply.State is { } state)
                 {
+                    if (state == PortState.ResourceExhaustion)
+                    {
+                        throw new InvalidOperationException("Resource exhaustion encountered during port scan.");
+                    }
+
                     // Unreachable and access-denied errors may come from a router or the local firewall,
                     // so only replies from the target itself feed the round-trip estimate.
                     if (state != PortState.Filtered)

@@ -17,14 +17,18 @@ internal static class TcpConnect
     /// <paramref name="timeout"/> so the caller can decide whether to retry.
     /// </summary>
     public static async Task<(PortState? State, TimeSpan Elapsed)> AttemptAsync(
-        IPAddress address, int port, TimeSpan timeout, CancellationToken ct)
+        IPAddress address,
+        int port,
+        TimeSpan timeout,
+        CancellationToken ct)
     {
-        using var socket = CreateSocket(address.AddressFamily);
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(timeout);
         var sw = Stopwatch.StartNew();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
+            using var socket = CreateSocket(address.AddressFamily);
+            
+            limit.CancelAfter(timeout);
             await socket.ConnectAsync(new IPEndPoint(address, port), limit.Token).ConfigureAwait(false);
             return (PortState.Open, sw.Elapsed);
         }
@@ -37,8 +41,12 @@ internal static class TcpConnect
             PortState? state = ex.SocketErrorCode switch
             {
                 SocketError.ConnectionRefused => PortState.Closed,
-                SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.HostDown
-                    or SocketError.AccessDenied => PortState.Filtered,
+                SocketError.HostUnreachable or
+                SocketError.NetworkUnreachable or
+                SocketError.HostDown or
+                SocketError.AccessDenied => PortState.Filtered,
+                SocketError.TooManyOpenSockets or
+                SocketError.NoBufferSpaceAvailable or SocketError.AddressAlreadyInUse => PortState.ResourceExhaustion,
                 _ => null,
             };
             return (state, sw.Elapsed);

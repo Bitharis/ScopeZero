@@ -11,4 +11,7 @@ public enum PortState
 
     /// <summary>No answer after all attempts, or an ICMP unreachable reply; a firewall is likely dropping probes.</summary>
     Filtered,
+
+    /// <summary>Too many simultaneous connections or insufficient resources to open a new socket.</summary>
+    ResourceExhaustion,
 }
