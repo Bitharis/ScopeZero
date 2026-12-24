@@ -299,9 +299,144 @@ public class FeatureTests
         listener.Start();
         var open = ((IPEndPoint)listener.LocalEndpoint).Port;
 
-        var results = await _ports.ScanAsync("127.0.0.1", [open], TimeSpan.FromSeconds(2), 4);
+        var results = await _ports.ScanAsync("127.0.0.1", [open], PortScanOptions.Default);
 
         Assert.True(Assert.Single(results).Open);
+    }
+
+    [Fact]
+    public async Task PortScan_ReportsRefusedPortAsClosedWithoutOsRetries()
+    {
+        var closed = FreePort();
+
+        var result = Assert.Single(await _ports.ScanAsync("127.0.0.1", [closed], PortScanOptions.Default));
+
+        Assert.Equal(PortState.Closed, result.State);
+        Assert.Equal(1, result.Attempts);
+        Assert.True(result.Elapsed < TimeSpan.FromSeconds(1), $"Took {result.Elapsed}");
+    }
+
+    [Fact]
+    public async Task PortScan_RetriesUnansweredPortThenReportsFiltered()
+    {
+        var timing = TimingProfile.Insane with { InitialTimeout = TimeSpan.FromMilliseconds(100), MaxTimeout = TimeSpan.FromMilliseconds(100) };
+
+        // 192.0.2.0/24 is reserved for documentation (RFC 5737) and is never answered.
+        var result = Assert.Single(await _ports.ScanAsync("192.0.2.1", [80], new PortScanOptions(timing)));
+
+        Assert.Equal(PortState.Filtered, result.State);
+        Assert.InRange(result.Attempts, 1, 2);
+    }
+
+    [Fact]
+    public async Task PortScan_ReportsReplyBeforeNextPacedProbeStarts()
+    {
+        var closed = FreePort();
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var open = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var timing = TimingProfile.Normal with { ScanDelay = TimeSpan.FromSeconds(1) };
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan? firstReported = null;
+        var progress = new SyncProgress(r =>
+        {
+            if (r.Port == closed)
+            {
+                firstReported = clock.Elapsed;
+            }
+        });
+        var accepted = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            return clock.Elapsed;
+        });
+
+        await _ports.ScanAsync("127.0.0.1", [closed, open], new PortScanOptions(timing, RandomizeOrder: false), progress);
+
+        Assert.NotNull(firstReported);
+        var secondStarted = await accepted;
+        Assert.True(firstReported < secondStarted - TimeSpan.FromMilliseconds(500), $"Reported at {firstReported}, second probe accepted at {secondStarted}");
+    }
+
+    [Fact]
+    public void AdaptiveTiming_DerivesTimeoutFromRoundTripTimes()
+    {
+        var timing = new AdaptiveTiming(TimingProfile.Normal);
+        Assert.Equal(TimeSpan.FromSeconds(1), timing.Timeout);
+
+        timing.OnReply(TimeSpan.FromMilliseconds(300), 0);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(900), timing.Timeout);
+        for (var i = 0; i < 50; i++)
+        {
+            timing.OnReply(TimeSpan.FromMilliseconds(5), 0);
+        }
+
+        Assert.Equal(TimingProfile.Normal.MinTimeout, timing.Timeout);
+    }
+
+    [Fact]
+    public void AdaptiveTiming_GrowsWindowAndBacksOffWhenRetriesAreAnswered()
+    {
+        var now = TimeSpan.Zero;
+        var timing = new AdaptiveTiming(TimingProfile.Normal, () => now);
+        Assert.Equal(10, timing.Window);
+        Assert.Equal(1, timing.AllowedRetries);
+
+        for (var i = 0; i < 10; i++)
+        {
+            timing.OnReply(TimeSpan.FromMilliseconds(10), 0);
+        }
+
+        Assert.Equal(20, timing.Window);
+        timing.OnReply(TimeSpan.FromMilliseconds(10), 1);
+        Assert.Equal(10, timing.Window);
+        Assert.Equal(2, timing.AllowedRetries);
+
+        timing.OnReply(TimeSpan.FromMilliseconds(10), 1);
+        Assert.Equal(10, timing.Window);
+        now = TimeSpan.FromSeconds(5);
+        timing.OnReply(TimeSpan.FromMilliseconds(10), 1);
+        Assert.Equal(5, timing.Window);
+    }
+
+    [Fact]
+    public async Task ScanPacer_EnforcesDelayBetweenProbes()
+    {
+        var pacer = new ScanPacer(TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var i = 0; i < 4; i++)
+        {
+            await pacer.WaitAsync(CancellationToken.None);
+        }
+
+        Assert.True(sw.Elapsed >= TimeSpan.FromMilliseconds(140), $"Took {sw.Elapsed}");
+    }
+
+    [Theory]
+    [InlineData("T4", "T4 aggressive")]
+    [InlineData("0", "T0 paranoid")]
+    [InlineData("Sneaky", "T1 sneaky")]
+    public void TimingProfile_ParsesLevelsAndNames(string text, string expected) =>
+        Assert.Equal(expected, TimingProfile.Parse(text).Name);
+
+    [Fact]
+    public void PortScanView_AppliesOverridesToPreset()
+    {
+        var options = PortScanView.ReadOptions("T3", "50", "auto", "", "20", "3", "200", "n");
+
+        Assert.False(options.RandomizeOrder);
+        Assert.Equal(TimingProfile.Normal with
+        {
+            MaxParallelism = 50,
+            MaxJitter = TimeSpan.FromMilliseconds(20),
+            MaxRetries = 3,
+            MaxTimeout = TimeSpan.FromMilliseconds(200),
+            InitialTimeout = TimeSpan.FromMilliseconds(200),
+        }, options.Timing);
+        Assert.Throws<FormatException>(() => PortScanView.ReadOptions("T9", "auto", "auto", "auto", "auto", "auto", "auto", "y"));
+        Assert.Throws<FormatException>(() => PortScanView.ReadOptions("T3", "0", "auto", "auto", "auto", "auto", "auto", "y"));
     }
 
     [Fact]
@@ -481,6 +616,11 @@ public class FeatureTests
         using var l = new TcpListener(IPAddress.Loopback, 0);
         l.Start();
         return ((IPEndPoint)l.LocalEndpoint).Port;
+    }
+
+    private sealed class SyncProgress(Action<PortResult> report) : IProgress<PortResult>
+    {
+        public void Report(PortResult value) => report(value);
     }
 
     private sealed class Sample

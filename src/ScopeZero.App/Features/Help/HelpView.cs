@@ -29,12 +29,18 @@ public sealed class HelpView : FeatureView
                             "Audit configuration" tries TLS 1.0-1.3 one at a time and
                             flags legacy versions, weak or non-forward-secret ciphers,
                             short keys and SHA-1/MD5 signatures.
-          Port scan         Ports like "22,80,443,8000-8100". TCP connect scan.
+          Port scan         Ports like "22,80,443,8000-8100". TCP connect scan that
+                            reports open, closed and filtered ports. Timing T0-T5
+                            (paranoid..insane, default T3) adapts timeouts,
+                            parallelism and retries to the network; other fields
+                            override the preset ("auto" keeps it). Random order "y"
+                            shuffles ports; jitter adds a random delay per probe.
           Service discovery TCP banners or active TCP/UDP protocol probes. Active mode
                             can identify HTTP(S), NATS, SMTP, FTP, IMAP, POP3, SSH,
                             Redis, UDP DNS and NTP, and attempts TLS upgrades.
                             Shows available banners, HTTP/SMTP, TLS and NTP details.
                             Passive mode is TCP only; unknown UDP is inconclusive.
+                            Parallel, delay, jitter and random order pace the scan.
                             Scan only systems you are authorized to test.
           Ping / traceroute ICMP ping (4 probes) and TTL-based traceroute.
           Log viewer        Show tail of a file; Follow keeps reading new lines.

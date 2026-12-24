@@ -36,7 +36,7 @@ Choose **Themes** to switch between Default (cyan), Matrix (green on black), and
 | HTTP client | Request with method, headers, body; shows redirect chain, timing, headers, body |
 | DNS lookup | A, AAAA, CNAME, MX, NS, TXT, SOA, PTR against system or a chosen DNS server |
 | TLS certificate | Chain, validity/expiry, SANs, protocol, cipher, chain errors; configuration audit (see below) |
-| Port scan | TCP connect scan, e.g. `22,80,443,8000-8100` |
+| Port scan | Adaptive TCP connect scan with Nmap-style T0-T5 timing, e.g. `22,80,443,8000-8100` (see below) |
 | Service discovery | Identify supported TCP and UDP services, including TLS and STARTTLS |
 | Ping / traceroute | ICMP ping and TTL-based traceroute (no root needed) |
 | Log viewer | Tail a file, text or regex filter, follow mode |
@@ -57,13 +57,48 @@ In **TLS certificate**, press **Audit configuration** to make one handshake per 
 
 Only the cipher suite the server chooses for each version is seen; this is not a full cipher enumeration. A version reported as rejected may also be one that this machine's TLS library refuses to offer (many Linux distributions disable TLS 1.0/1.1 by default), so legacy-protocol results are most reliable from a client that still supports them. OCSP stapling is not checked because .NET does not expose the stapled response.
 
+### Port scan
+
+Enter a host name or IP address and ports or ranges. Each port is reported as **open**
+(connection accepted), **closed** (the host answered with a reset) or **filtered** (no answer
+after all attempts, an ICMP unreachable reply, or blocked by the local firewall); open ports
+are listed as they are found, followed by totals.
+
+**Timing** selects a preset modeled on Nmap's `-T` templates:
+
+| Preset | Probes in flight | Delay between probes | Timeout range | Max retries |
+|---|---|---|---|---|
+| `T0` paranoid | 1 | 5 min | 100 ms - 10 s | 10 |
+| `T1` sneaky | 1 | 15 s | 100 ms - 10 s | 10 |
+| `T2` polite | 1 | 400 ms | 100 ms - 10 s | 10 |
+| `T3` normal (default) | 10, adapting up to 200 | none | 100 ms - 10 s | 10 |
+| `T4` aggressive | 10, adapting up to 500 | none | 100 ms - 1.25 s | 6 |
+| `T5` insane | 10, adapting up to 1000 | none | 50 ms - 300 ms | 2 |
+
+Within these limits the scan adapts as it runs: the probe timeout follows the measured
+round-trip time (smoothed RTT + 4 x variance), the number of probes in flight grows while
+answers arrive and halves when a retry is answered (a sign of packet loss), and unanswered
+probes are retried only as often as retries have actually been needed, up to the maximum.
+**Max parallel**, **Max rate/s**, **Delay (ms)**, **Jitter (ms)** (random extra delay
+added after each probe), **Max retries** and **Max timeout ms** override the preset; `auto`
+keeps the preset value. **Random order** (`y` by default) probes ports in random order
+rather than as a sequential sweep.
+
+Connections are closed with a reset rather than a normal close, so no `TIME_WAIT` entries
+build up. On Windows, the operating system's own SYN retries are disabled (the scanner retries
+instead), so closed ports are reported immediately instead of after about two seconds. This is
+still a full TCP connect scan: the handshake completes on open ports, so the target
+application may log the connection. Only scan systems you are authorized to test.
+
 ### Service discovery
 
 Enter an IPv4 or IPv6 address and ports or ranges, and select `tcp`, `udp`, or `both`.
 `passive` mode reads TCP greetings only; UDP requires `active` mode. Active mode sends
 identification requests and TLS handshakes, which may be logged or trigger rate limits.
-The timeout applies to individual probe attempts, not the entire scan. Only scan
-systems you are authorized to test.
+The timeout applies to individual probe attempts, not the entire scan. **Parallel** sets
+how many ports are probed at once (64 by default), **Delay (ms)** and **Jitter (ms)** space
+out the start of each port's probes, and **Random order** (`y` by default) shuffles the ports.
+Only scan systems you are authorized to test.
 
 The built-in probes recognize HTTP/1.x and HTTPS, NATS, SMTP, FTP, IMAP, POP3, SSH and Redis
 over TCP, plus DNS and NTP over UDP. TLS inspection includes implicit TLS and

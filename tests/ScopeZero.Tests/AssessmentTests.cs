@@ -386,14 +386,14 @@ public sealed class AssessmentTests : IDisposable
 
         public IReadOnlyList<int> ParsePorts(string spec) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<PortResult>> ScanAsync(string host, IReadOnlyList<int> ports, TimeSpan timeout,
-            int concurrency, IProgress<PortResult>? progress = null, CancellationToken ct = default) =>
+        public Task<IReadOnlyList<PortResult>> ScanAsync(string host, IReadOnlyList<int> ports, PortScanOptions options,
+            IProgress<PortResult>? progress = null, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
         public Task<PortResult> ProbeAsync(string host, int port, TimeSpan timeout, CancellationToken ct)
         {
             Probe = (host, port, ct);
-            return Task.FromResult(new PortResult(port, true, TimeSpan.Zero));
+            return Task.FromResult(new PortResult(port, PortState.Open, TimeSpan.Zero));
         }
     }
 

@@ -14,6 +14,10 @@ public sealed class ServiceDiscoveryView : FeatureView
         var transport = AddField("Transport", "tcp");
         var mode = AddField("Mode", "passive");
         var timeout = AddField("Timeout (ms)", "1000");
+        var parallel = AddField("Parallel", DiscoveryOptions.DefaultParallelism.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var delay = AddField("Delay (ms)", "0");
+        var jitter = AddField("Jitter (ms)", "0");
+        var random = AddField("Random order", "y");
         AddButton("Discover", async ct =>
         {
             if (!IPAddress.TryParse(host.Text.Trim(), out var address))
@@ -59,10 +63,38 @@ public sealed class ServiceDiscoveryView : FeatureView
                 return;
             }
 
+            if (!int.TryParse(parallel.Text, out var parallelism) || parallelism is < 1 or > TimingProfile.ParallelismLimit)
+            {
+                SetOutput($"Parallel must be between 1 and {TimingProfile.ParallelismLimit}.");
+                return;
+            }
+
+            if (!int.TryParse(delay.Text, out var delayMs) || delayMs is < 0 or > 3_600_000
+                || !int.TryParse(jitter.Text, out var jitterMs) || jitterMs is < 0 or > 3_600_000)
+            {
+                SetOutput("Delay and jitter must be between 0 and 3600000 milliseconds.");
+                return;
+            }
+
+            bool randomize;
+            switch (random.Text.Trim().ToLowerInvariant())
+            {
+                case "y" or "yes" or "true" or "":
+                    randomize = true;
+                    break;
+                case "n" or "no" or "false":
+                    randomize = false;
+                    break;
+                default:
+                    SetOutput("Random order must be y or n.");
+                    return;
+            }
+
+            var options = new DiscoveryOptions(parallelism, TimeSpan.FromMilliseconds(delayMs), TimeSpan.FromMilliseconds(jitterMs), randomize);
             SetOutput($"Discovering {portList.Count} port(s) on {address} ({selectedTransport}, {selectedMode}).\n");
             var progress = new ScanOutput(renderer, Invoke, AppendOutput, ct);
             var summary = await discovery.ScanAsync(address, portList, selectedTransport,
-                selectedMode == "active", TimeSpan.FromMilliseconds(milliseconds), progress, ct);
+                selectedMode == "active", TimeSpan.FromMilliseconds(milliseconds), progress, ct, options);
             progress.Enqueue($"Done. {summary.TcpOpen} TCP port(s) open; {summary.UdpIdentified} UDP service(s) identified.\n");
             if (selectedTransport != "tcp")
             {
